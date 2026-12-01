@@ -145,14 +145,16 @@ Anti-patterns that apply across multiple skills. Reference this to avoid duplica
 ❌ Don't add a stop or a re-approval a skill does not name
    An election is the gate; a second question on the same decision is oversight
    the user did not ask for (peek: 64 of 97 runs asked twice after the report,
-   117 of ~118 delivery approvals went through unchanged)
+   117 of ~118 delivery approvals went through unchanged; opt: 136 of 143
+   send gates took the first option, none held)
    - Deliver what was elected; escalate only on a failure the skill names
    - "To be safe" is the rationalization, not a reason
 
 ❌ Don't ask where a skill elects
    A skill that names its own election delivers it unasked and records it in
    its report (peek, Step 6: the first option was taken on 257 of 258 comment
-   and approval questions, every offered fix on 155 of 162)
+   and approval questions, every offered fix on 155 of 162; opt, Step 5: the
+   lead's dispositions were accepted as proposed in 121 of 124 batch rounds)
    - A hold names a reason the review found; "nobody is watching" is not one
    - What only the user can grant goes to the author as a question, never
      granted for them
