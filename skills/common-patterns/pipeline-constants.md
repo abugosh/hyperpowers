@@ -165,8 +165,8 @@ election, and delivery steps) to resolve findings at the review worktree
 instead of routing them to the author. Lenses never fix — agents/peek.md's
 read-only rules are not relaxed by this section. opt's Step 6 Tier 1
 (`skills/opt/SKILL.md`) cites the same eligibility and suite rules for
-architect-approved fixes on the author's own branch — there
-routing-to-author does not arise, and delivery waits on opt's outward gate.
+fixes on the author's own branch — there routing-to-author does not
+arise, and delivery is opt's Step 7.
 
 - Eligibility: every `[convention]` finding; a `[capability]` finding only
   when its severity is Important or Suggestion AND the fix is an exact

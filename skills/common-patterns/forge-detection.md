@@ -225,8 +225,8 @@ or a non-zero exit means identity is unknown, not "not the author" (C11).
 ## Write commands
 
 When a write goes out is the consumer skill's rule, not this file's: opt
-posts behind its gate, peek on its own election (`skills/peek/SKILL.md`,
-Step 6).
+delivers what its disposition table produced (`skills/opt/SKILL.md`,
+Step 7), peek on its own election (`skills/peek/SKILL.md`, Step 6).
 
 Two shapes, and they are not interchangeable. A **new top-level comment**
 opens its own conversation on the MR/PR — right for a standalone statement

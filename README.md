@@ -39,7 +39,7 @@ Reusable workflows for common development tasks:
 - **fact-or-fiction** - Opinionated design critique through Rich Hickey's lens — reads the code where change is frequent, names incidental complexity (what is braided, values vs places, information vs mechanism), ranks it by what it costs, and leans; runs alone or as intuition's second read before resolving tensions
 - **ponder** - Architecture model ownership — dispatches the ponder subagent for all LikeC4 .c4 file operations (update, bootstrap, review)
 - **peek** - Deep parallel-lens review of a branch/MR/PR without a bd spec — runs without a question from `/peek` through delivery: an architect-altitude report that opens with a verdict (APPROVE / APPROVE WITH CHANGES / REQUEST CHANGES), weights the MR's prior review, sits over file:line evidence, and tells the author which findings need a re-review and which they self-certify; the run itself then elects what goes out — mechanical fixes (style cleanups and small, exact code fixes; severe findings always stay with the author) pushed as additive commits, a comment, and a forge approval on APPROVE and APPROVE WITH CHANGES when the reviewer is not the author — records the election in the report, saves the report to a local file, and ends in one line per thing that went out; `report only`, `no fixes`, or `no approval` with the invocation narrows it
-- **opt** - Review-response for your own MR/PR — triages incoming review findings against project reality (decline-with-reasoning is first-class), escalates accepted defects to root-cause + bug-class sweeps, applies tiered fixes, and drafts gated replies to the reviewer
+- **opt** - Review-response for your own MR/PR — triages incoming review findings against project reality (decline-with-reasoning is first-class), escalates accepted defects to root-cause + bug-class sweeps, applies tiered fixes, then pushes them and posts the thread replies with no approval round; asks only scope decisions and contested or Critical findings, and saves its report to a local file
 
 **Quality & Testing:**
 - **test-driven-development** - Write tests first, ensure they fail, then implement
@@ -76,7 +76,7 @@ Quick access to key workflows:
 - `/hyperpowers:fact-or-fiction` - Opinionated Hickey critique of a design — names incidental complexity, ranks it by cost, and leans (optional focus argument)
 - `/hyperpowers:ponder` - Architecture model ownership — update, bootstrap, or review LikeC4 models via ponder subagent
 - `/hyperpowers:peek` - Review a branch, MR, or PR — no questions from invocation through delivery: a verdict-led, architect-altitude aimed-vs-achieved report, then mechanical fixes pushed as additive commits, a comment that states the follow-up each tier needs, and a forge approval, each elected by the run and recorded in the saved report; add `report only`, `no fixes`, or `no approval` to narrow what goes out
-- `/hyperpowers:opt` - Respond to review feedback on an MR/PR — triage, proportioned fixes, gated replies
+- `/hyperpowers:opt` - Respond to review feedback on an MR/PR — triage, proportioned fixes, push and replies with no approval round
 - `/hyperpowers:analyze-tests` - Audit test quality - identify tautological tests, coverage gaming, missing corner cases
 
 ### Specialized Agents
