@@ -215,7 +215,7 @@ which wait for the architect; "- (none)" when empty, which is the normal run]
 NEEDS REVIEWER INPUT; "- (none)" when empty]
 ```
 
-Apply the narrowing recorded at Step 1 — `report only` holds everything, `no push` holds the push and every reply that cites a commit, `no replies` holds the replies — and write what is left on the `Going out:` line, with the reason for anything held. Save the report to `~/.hyperpowers/opt/<YYYY-MM-DD>-<HHMM>-<repo>-<number or branch>.md` (a `/` in a branch name becomes `-`): the file's first line names the target, the pre-run tip, and the date, and the report follows as printed. Then print it and deliver.
+Apply the narrowing recorded at Step 1 — `report only` holds everything, `no push` holds the push and every reply that cites a commit, `no replies` holds the replies — and write what is left on the `Going out:` line, with the reason for anything held. Save the report with the Write tool to `~/.hyperpowers/opt/<YYYY-MM-DD>-<HHMM>-<repo>-<number or branch>.md` (a `/` in a branch name becomes `-`): the file's first line names the target, the pre-run tip, and the date, and the report follows as printed. No shell command writes under `~/.hyperpowers/` — no `mkdir`, redirect, heredoc, or `cp`: the path is outside the working directory, where a shell write waits on a permission prompt, and the Write tool creates the directory itself. Then print it and deliver.
 
 **Delivery.** No gate: what the `Going out:` line names goes out with no confirmation of the text, the diff, or the target. The order is issues, then the push, then the replies — a reply naming an issue that does not exist, or a SHA the branch does not carry, is worse than a late reply:
 
@@ -227,7 +227,7 @@ Apply the narrowing recorded at Step 1 — `report only` holds everything, `no p
 
 **Thread resolution belongs to the reviewer.** Post the reply into the thread and leave the thread open. Resolving your own threads takes the reviewer's decision away from them and breaks the next run's work queue.
 
-**Closing lines.** The run ends with one line per thing that went out — each issue (its number and URL), the push (branch and new tip), each reply (its URL) — one line per thing that stayed back, naming why, and a last line giving the saved report's path. At rung 2 or 3 a reply's line is its copy-paste text, since that is how it goes out. Nothing else: no recap of the report. Append the same lines to the saved report under `### Delivered`, so the copy read later records what the run did as well as what it decided.
+**Closing lines.** The run ends with one line per thing that went out — each issue (its number and URL), the push (branch and new tip), each reply (its URL) — one line per thing that stayed back, naming why, and a last line giving the saved report's path. At rung 2 or 3 a reply's line is its copy-paste text, since that is how it goes out. Nothing else: no recap of the report. Add the same lines to the saved report under `### Delivered` with the Edit tool, replacing the file's last line with itself plus the section, so the copy read later records what the run did as well as what it decided.
 
 </the_process>
 
@@ -283,7 +283,7 @@ Before the report is printed:
 
 Before the run ends:
 - [ ] Delivered with no question: the issues the architect chose filed, then the push, then one reply into each source thread; nothing went out citing a commit or an issue that did not land; every failure reported verbatim and never retried; threads left for the reviewer to resolve (Step 7)
-- [ ] The run ended with one line per thing that went out, one per thing that stayed back, and the saved report's path, with no recap; the same lines appended to the saved report (Step 7)
+- [ ] The run ended with one line per thing that went out, one per thing that stayed back, and the saved report's path, with no recap; the same lines added to the saved report with the Edit tool (Step 7)
 </verification_checklist>
 
 <integration>
