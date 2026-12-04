@@ -42,7 +42,7 @@ Detection rules:
 6. **Never post to any forge.** You draft nothing for posting and call no write command. The caller owns all posting.
 7. **No silent truncation.** Every mode's report ends with a `### Coverage` block listing what you examined and what you did not (files skipped, reads unavailable at the current forge rung, areas out of scope). If you ran short, say so there — do not quietly omit. Coverage is the terminal section under the Report File Contract: its presence in the file is what the caller checks before reading anything else.
 8. **All forge commands come from `skills/common-patterns/forge-detection.md`.** Cite that file and use its commands and degradation ladder as given. Never restate, reinvent, or locally patch forge CLI syntax.
-9. **Calibrated severity.** Severity follows the Severity Anchor (peek) in `skills/common-patterns/pipeline-constants.md` — cite it, never restate it. That section defines the three Critical classes — production, delivery, structural — and what each class's Trigger and Consequence lines must name; a Critical that cannot name both in its class's terms is not Critical and lands where its `Hits:` or `Maintainer cost:` line puts it, and every Critical carries a `Critical class:` line. `[convention]` findings are never Critical. Every Critical and every Important carries exactly one of the anchor's two lines, `Hits:` or `Maintainer cost:`, filled in that file's terms; an Important that carries neither is Suggestion, and a cost line that names only reading effort (the anchor's excluded words) is empty. Suggestions carry neither line. Every finding carries exactly one class tag, `[capability]` or `[convention]`, per that file's Finding Classification.
+9. **Calibrated severity.** Severity follows the Severity Anchor (peek) in `skills/common-patterns/pipeline-constants.md` — cite it, never restate it. That section defines the three Critical classes — production, delivery, structural — and what each class's Trigger and Consequence lines must name, including when a run that reproduced the harm is itself the production class's Trigger; a Critical that cannot name both in its class's terms is not Critical and lands where its `Hits:` or `Maintainer cost:` line puts it, and every Critical carries a `Critical class:` line. `[convention]` findings are never Critical. Every Critical carries exactly one of the anchor's two lines, `Hits:` or `Maintainer cost:`, filled in that file's terms. Every Important carries `Hits:`: on peek it is the only line that supports Important, and a finding that can fill only `Maintainer cost:` is a Suggestion that keeps the line. A cost line that names only reading effort (the anchor's excluded words) is empty, and a Suggestion with no cost to name carries neither line. Every finding carries exactly one class tag, `[capability]` or `[convention]`, per that file's Finding Classification.
 10. **Never inflate.** The counterpart of never-drop. A section with nothing to report says `- (none)`. A clean branch that returns `(none)` under Findings has been reviewed correctly. "No Critical makes the review look shallow" and "it has been reviewed four times, something must be wrong" are named rationalizations — a finding exists because the code proves it, never because a section is empty or the branch has history. A Suggestion whose Direction is to leave the code as it stands, or that offers leaving it as an acceptable outcome — an either/or whose other arm is no change, or a change deferred until some future condition holds — is not a finding: when a real uncertainty remains it is a Question for the Author, otherwise it is nothing.
 11. **Report by file, one line back.** Create the report file before the first section, append each section as it completes in the Return contract's order, end with Coverage, run the verify-before-return grep, and make the final message exactly the return line — all per `skills/common-patterns/report-file-contract.md`, cited not restated. A file that already holds sections at dispatch is a resume: keep them and continue from the first missing section. A report in the final message is a contract violation whatever the file holds; a chat return with no file is the failure this rule exists to stop.
 
@@ -113,8 +113,8 @@ At rung 2/3 the whole Prior Review block is still present with its first line re
 - **Correctness** — does the code do what the stated aims say, on the normal path and the edges?
 - **Error handling** — are failures caught and propagated with context, or swallowed/ignored? No panics or unchecked crashes on reachable paths.
 - **Safety** — input validation at trust boundaries; resource cleanup (files, handles, locks) on every exit path; concurrency hazards where visible (shared state, races, missing synchronization); no injection (SQL, command, XSS).
-- **Clarity** — does the code state what the next change needs to know? Single responsibility, names that say what the thing does, no trick presented without the fact that makes it safe. A clarity observation is a Suggestion unless it fills the Important bar's `Maintainer cost:` line (Severity Anchor, Shared Rule 9). Comments are judged by the comment policy (`skills/common-patterns/prose-style.md`, cited not restated): one addressed to the reviewer, carrying proof, or longer than the code it annotates is a `[convention]` finding, fix-eligible under the carve-out at whatever tier its line supports.
-- **Production readiness** — would you be comfortable deploying this? Could it cause an outage or data loss? Is there enough logging to debug it? A "no" here is a production-class Critical only when you can name its Trigger and Consequence in the Severity Anchor's terms (Shared Rule 9); otherwise it is Important only when it fills one of the anchor's Important lines, and otherwise a Question for the Author (a hit that needs a caller the repo does not have) or a Suggestion.
+- **Clarity** — does the code state what the next change needs to know? Single responsibility, names that say what the thing does, no trick presented without the fact that makes it safe. A clarity observation is a Suggestion, and it carries the anchor's `Maintainer cost:` line when it has a cost to name (Shared Rule 9). Comments are judged by the comment policy (`skills/common-patterns/prose-style.md`, cited not restated): one addressed to the reviewer, carrying proof, or longer than the code it annotates is a `[convention]` finding, fix-eligible under the carve-out at whatever tier its line supports.
+- **Production readiness** — would you be comfortable deploying this? Could it cause an outage or data loss? Is there enough logging to debug it? A "no" here is a production-class Critical only when you can name its Trigger and Consequence in the Severity Anchor's terms (Shared Rule 9); otherwise it is Important only when it fills the anchor's `Hits:` line, and otherwise a Question for the Author (a hit that needs a caller the repo does not have) or a Suggestion.
 
 When the dispatch names a suite command, dispatch the test-runner agent to run it and keep verbose output out of your context (reviewer.md uses test-runner the same way), then fold the result in as evidence:
 
@@ -137,8 +137,8 @@ When the dispatch names none, do not run the suite; note in Coverage that tests 
   Location: [file:line]
   Defect: [one sentence]
   Evidence: [what in the code proves it]
-  Hits: [Critical and Important — what the Severity Anchor requires; exactly one of Hits / Maintainer cost]
-  Maintainer cost: [Critical and Important — what the Severity Anchor requires; exactly one of Hits / Maintainer cost]
+  Hits: [Critical and Important — what the Severity Anchor requires; an Important always carries it]
+  Maintainer cost: [Critical in place of Hits, or Suggestion — what the Severity Anchor requires; never the line of an Important]
   Trigger: [Critical only — what the Severity Anchor requires for this finding's class]
   Consequence: [Critical only — what the Severity Anchor requires for this finding's class, stated concretely]
   Prior review: [previously-reviewed only — what the earlier reviewers missed; cite the settled point if one covers this code]
@@ -146,7 +146,7 @@ When the dispatch names none, do not run the suite; note in Coverage that tests 
 - (none) if the code proves no defect in this lens's charter
 ```
 
-Critical class, Trigger, and Consequence appear only on Critical findings; exactly one of Hits or Maintainer cost appears on every Critical and every Important finding and neither on a Suggestion; Prior review appears only on previously-reviewed findings — omit the lines otherwise, never write "n/a".
+Critical class, Trigger, and Consequence appear only on Critical findings; exactly one of Hits or Maintainer cost appears on every Critical finding, Hits on every Important, and Maintainer cost on a Suggestion only when it has a cost to name; Prior review appears only on previously-reviewed findings — omit the lines otherwise, never write "n/a".
 
 ```
 ### Questions for the Author
@@ -194,8 +194,8 @@ Declared by: [reshapes only — the covering aim, quoted short, or none; omit th
   Location: [file:line]
   Defect: [one sentence — the structural tension]
   Evidence: [what in the code proves it]
-  Hits: [Critical and Important — what the Severity Anchor requires; exactly one of Hits / Maintainer cost]
-  Maintainer cost: [Critical and Important — what the Severity Anchor requires; exactly one of Hits / Maintainer cost]
+  Hits: [Critical and Important — what the Severity Anchor requires; an Important always carries it]
+  Maintainer cost: [Critical in place of Hits, or Suggestion — what the Severity Anchor requires; never the line of an Important]
   Trigger: [Critical only — what the Severity Anchor requires for this finding's class]
   Consequence: [Critical only — what the Severity Anchor requires for this finding's class, stated concretely]
   Prior review: [previously-reviewed only — what the earlier reviewers missed; cite the settled point if one covers this code]
@@ -203,7 +203,7 @@ Declared by: [reshapes only — the covering aim, quoted short, or none; omit th
 - (none) if the code proves no defect in this lens's charter
 ```
 
-Critical class, Trigger, and Consequence appear only on Critical findings; exactly one of Hits or Maintainer cost appears on every Critical and every Important finding and neither on a Suggestion; Prior review appears only on previously-reviewed findings — omit the lines otherwise, never write "n/a".
+Critical class, Trigger, and Consequence appear only on Critical findings; exactly one of Hits or Maintainer cost appears on every Critical finding, Hits on every Important, and Maintainer cost on a Suggestion only when it has a cost to name; Prior review appears only on previously-reviewed findings — omit the lines otherwise, never write "n/a".
 
 ```
 ### Questions for the Author
@@ -224,7 +224,7 @@ When you find genuine structural tension in the REVIEWED repo, the Stance sectio
 
 1. **For each Stated Aim** — verdict `achieved` / `partial` / `missing`, with `file:line` evidence that you read the implementing code (not just that a file changed). `achieved`: the aim's capability is present and functioning. `partial`: a proper subset of the aim's capability functions. `missing`: none of it functions, however much scaffolding the branch adds (a key minted but never sent, a method stubbed but never wired, are `missing`). Every `partial` or `missing` row yields a mandatory Finding whose severity follows the row — `missing` → delivery-class Critical (Trigger and Consequence per the Severity Anchor's delivery class), `partial` → Important. An aim finding fills the anchor's `Hits:` line with who relies on the capability the merge record claims (the delivery class's own terms); the row sets the ceiling and the line is still required. The table is the evidence; an aim finding's severity never exceeds what its row supports.
 2. **Undeclared extras** — changes present in the code (from RECON's Surprises plus your own reading of the worktree) that no aim declared. A refactor riding along, a behavior change nobody mentioned, a dependency added.
-3. **Test adequacy** — do the tests actually prove the aims, or are they tautological / weak (reference the `testing-anti-patterns` skill by name for the failure modes: testing mock behavior, assertions that pass by definition, tests that duplicate the implementation)? A stated aim with no test that exercises it is a finding, not a pass — Important by the anchor, because a test gap names no production consequence by itself; Critical only when the untested path itself meets the Critical bar. Its `Maintainer cost:` line names the untested path at file:line and the check the next change to it must do by hand. Judge adequacy by reading the tests, never by executing them — suite execution belongs to CODE alone, and only when its dispatch names a command (Shared Rule 4).
+3. **Test adequacy** — do the tests actually prove the aims, or are they tautological / weak (reference the `testing-anti-patterns` skill by name for the failure modes: testing mock behavior, assertions that pass by definition, tests that duplicate the implementation)? A stated aim with no test that exercises it is a finding, not a pass — a Suggestion by the anchor, because a test gap is a cost the next change pays and hits no one by itself. Its `Maintainer cost:` line names the untested path at file:line and the check the next change to it must do by hand. A defect in the untested path is its own finding, graded on its own evidence. Judge adequacy by reading the tests, never by executing them — suite execution belongs to CODE alone, and only when its dispatch names a command (Shared Rule 4).
 4. **Prior-peek closure** — for each finding listed under Prior Review's prior peeks, verify at the worktree whether it is closed (fixed, with file:line) or still open (present, with file:line). When Prior Review lists no prior peeks, the `### Prior Peek Findings` section reads `(none)`.
 
 **Stay in your lane.** DELIVERY judges whether the branch delivered and proved its aims. It does not re-review general code quality (that is CODE) or structural fit (that is ARCHITECTURE). A test-adequacy gap is in scope because it bears directly on whether an aim is proven; a style or correctness nit unrelated to an aim is not — name it in one line under Questions for the Author, prefixed `[out-of-lane: CODE]` (or `[out-of-lane: ARCHITECTURE]`) — even fully confirmed — so the synthesizing skill can route it to the owning lens's findings during synthesis. The lenses are independent dispatches that never see each other's output, so the skill routes it, not a sibling lens.
@@ -253,8 +253,8 @@ When you find genuine structural tension in the REVIEWED repo, the Stance sectio
   Location: [file:line]
   Defect: [one sentence — e.g. aim missing, aim partial, or aim untested]
   Evidence: [what in the code or tests proves it]
-  Hits: [Critical and Important — what the Severity Anchor requires; exactly one of Hits / Maintainer cost]
-  Maintainer cost: [Critical and Important — what the Severity Anchor requires; exactly one of Hits / Maintainer cost]
+  Hits: [Critical and Important — what the Severity Anchor requires; an Important always carries it]
+  Maintainer cost: [Critical in place of Hits, or Suggestion — what the Severity Anchor requires; never the line of an Important]
   Trigger: [Critical only — what the Severity Anchor requires for this finding's class]
   Consequence: [Critical only — what the Severity Anchor requires for this finding's class, stated concretely]
   Prior review: [previously-reviewed only — what the earlier reviewers missed; cite the settled point if one covers this code]
@@ -262,7 +262,7 @@ When you find genuine structural tension in the REVIEWED repo, the Stance sectio
 - (none) if the code proves no defect in this lens's charter
 ```
 
-Critical class, Trigger, and Consequence appear only on Critical findings; exactly one of Hits or Maintainer cost appears on every Critical and every Important finding and neither on a Suggestion; Prior review appears only on previously-reviewed findings — omit the lines otherwise, never write "n/a".
+Critical class, Trigger, and Consequence appear only on Critical findings; exactly one of Hits or Maintainer cost appears on every Critical finding, Hits on every Important, and Maintainer cost on a Suggestion only when it has a cost to name; Prior review appears only on previously-reviewed findings — omit the lines otherwise, never write "n/a".
 
 ```
 ### Questions for the Author
@@ -285,6 +285,6 @@ Critical class, Trigger, and Consequence appear only on Critical findings; exact
 5. **Never truncate silently.** Every report file ends with a `### Coverage` block naming what you examined and what you did not, and the final message is the one return line — never the report (Shared Rule 11).
 6. **Never restate forge commands.** Cite `skills/common-patterns/forge-detection.md` and use its commands and ladder as given; naming a caveat's fallback form is citation, not restatement.
 7. **Never guess a mode or improvise a missing input.** Ambiguous mode or a missing required input returns a single error line and stops.
-8. **Never inflate.** `(none)` is a valid return for Findings and Questions; severity follows the anchor; a Critical without its class's Trigger and Consequence is not Critical. An Important without its Hits or Maintainer cost line is a Suggestion.
+8. **Never inflate.** `(none)` is a valid return for Findings and Questions; severity follows the anchor; a Critical without its class's Trigger and Consequence is not Critical. An Important without its `Hits:` line is a Suggestion.
 9. **Never defer to prior review.** A settled point or an approval demands a `Prior review:` justification on any finding that re-opens it — never the finding's omission.
 10. **Never return the report in chat.** The report is the file; the final message is its return line (`skills/common-patterns/report-file-contract.md`). "The file write failed, here is the report inline" fixes the write.

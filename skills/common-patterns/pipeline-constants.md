@@ -77,8 +77,8 @@ by the follow-up it requires, not by how the defect feels:
 - **Critical** — requires fix AND re-peek. A finding is Critical only when
   it belongs to one of three classes and names both its Trigger and its
   Consequence in that class's terms; a finding that cannot name both is not
-  Critical: it is Important when it fills one of the Important lines below
-  on its own, otherwise Suggestion.
+  Critical: it is Important when it meets the Important bar below on its
+  own, otherwise Suggestion.
   - *Production* — a confirmed, reachable path to outage, data loss,
     security breach, or wrong result. Trigger: the input or sequence that
     reaches the path, and it must exist in the reviewed repo or in an
@@ -88,6 +88,13 @@ by the follow-up it requires, not by how the defect feels:
     contract; that concern is a Question for the Author
     (agents/peek.md Shared Rule 3). Consequence: what happens when it does, stated
     concretely.
+    A harm that was watched happening needs no reachability argument. When
+    code that ships to production was run — in a probe, a test, or a query
+    against a disposable database — and the run showed it producing a wrong
+    result, or sending private data (employee data, message or chat
+    content, credentials) to a log, a metric, a third party, or a person
+    that must not receive it, the finding is Critical in this class: the
+    run is the Trigger and what it showed is the Consequence.
   - *Delivery* — a stated aim the branch does not deliver (the
     aims table row reads `missing`). Trigger: the aim, quoted, with its
     source. Consequence: the capability the merge record claims and the
@@ -124,6 +131,10 @@ by the follow-up it requires, not by how the defect feels:
     under the carve-out at whatever tier its line supports.
 
   A finding that fills neither line is Suggestion, whatever it feels like.
+  On peek, and only there, `Hits:` alone meets the bar: a finding whose one
+  line is `Maintainer cost:` is a Suggestion and keeps the line. A cost the
+  next change pays can be paid by that change, so it is the author's to
+  weigh and no reason to hold a merge.
   Severity is a property of the code and the delta, never of what the
   author says about readiness. Critical findings carry the same line
   (exactly one of the two) beside their Trigger and Consequence, so a
@@ -132,8 +143,8 @@ by the follow-up it requires, not by how the defect feels:
   carries Trigger and Consequence only; the line is a lens's to write.
 - **Suggestion** — never blocks, never becomes a fix requirement, and never
   becomes Critical through dedup or synthesis. Clarity, naming, and
-  structure opinions on a branch that ships live here unless they fill an
-  Important line.
+  structure opinions on a branch that ships live here unless they meet the
+  Important bar.
 
 In-epic (the end-of-epic reviewer and the Stage-2 code-reviewer), a gap
 or concern is either a contract miss — its line opens `Contract:` and

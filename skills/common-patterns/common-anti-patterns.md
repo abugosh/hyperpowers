@@ -159,6 +159,22 @@ Anti-patterns that apply across multiple skills. Reference this to avoid duplica
    - What only the user can grant goes to the author as a question, never
      granted for them
 
+❌ Don't require a fix on a re-review for anything below Critical
+   Each required fix resets the approval and buys another full review of new
+   code (peek: 24 of 47 later-round runs held their approval; two raters both
+   found a must-fix behind none of those holds, one rater behind 3; the 22
+   reviews that followed cost about $370)
+   - An Important found on a re-review goes out as a marked Suggestion, with
+     the approval (skills/peek/SKILL.md, Step 5)
+   - A reproduced wrong result or private-data exposure is Critical in any
+     round and still holds (pipeline-constants.md, Severity Anchor)
+
+❌ Don't block a colleague's merge on a cost the next change pays
+   On peek a `Maintainer cost:` line alone is a Suggestion
+   (pipeline-constants.md, Severity Anchor): 64 of 116 Importants behind held
+   approvals rested on one, no rater called any of them must-fix, and in 19
+   of 55 held runs nothing else blocked
+
 ❌ Don't add or change a rule in a skill or agent prompt without a recorded observation
    The lead authors from evidence; a hypothesis is a question for the user
    (skills/writing-skills/SKILL.md)
