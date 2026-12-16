@@ -95,7 +95,7 @@ You cannot access other sessions. You cannot fix past problems. You CAN prevent 
 The repository is organized as follows:
 
 - **skills/** - Reusable workflow definitions (each in its own directory with SKILL.md)
-- **commands/** - Slash command definitions that invoke skills
+- **commands/** - Short slash names for skills whose own name is longer (`/write-plan` for writing-plans)
 - **agents/** - Specialized agent prompts (executor, reviewer, code-reviewer, codebase-investigator, internet-researcher, test-runner, ponder, test-effectiveness-analyst)
 - **hooks/** - Automatic behaviors triggered by events
 - **.claude-plugin/** - Plugin metadata (plugin.json)
@@ -120,12 +120,9 @@ Skills are detailed workflow instructions stored in `skills/*/SKILL.md`. Each sk
 
 ### Skill Invocation Pattern
 
-Skills are invoked through slash commands that expand to prompts. The flow is:
+Every skill is a slash command under its own name: `/hyperpowers:peek` loads `skills/peek/SKILL.md` with whatever was typed after it.
 
-1. User types `/hyperpowers:write-plan`
-2. Command file (`commands/write-plan.md`) expands with instruction: "Use the writing-plans skill exactly as written"
-3. Claude uses the Skill tool to load `skills/writing-plans/SKILL.md`
-4. Claude follows the skill's detailed instructions
+A file in `commands/` gives a skill a shorter name: `commands/write-plan.md` expands to "Use the writing-plans skill exactly as written", and Claude loads the skill with the Skill tool. Never give a command file a skill's own name. The command then hides the skill: the Skill tool answers "already loaded" and the skill's text never arrives.
 
 ### bd Integration
 
@@ -357,7 +354,7 @@ Priority: Continue adding collaboration workflows (incident response, merge conf
 ## File Naming Conventions
 
 - Skills: `skills/<skill-name>/SKILL.md` (frontmatter + content)
-- Commands: `commands/<command-name>.md` (frontmatter + brief invocation)
+- Commands: `commands/<command-name>.md` (frontmatter + brief invocation), only for a name no skill has
 - Agents: `agents/<agent-name>.md` (frontmatter + detailed prompt)
 - Common patterns: `skills/common-patterns/<pattern-name>.md`
 
