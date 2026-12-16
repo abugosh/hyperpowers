@@ -1,9 +1,11 @@
 ---
-description: Orchestrate plan execution via executor subagents (one per task)
+description: Build one or more planned epics - executor per task, reviews, validation, then an open MR per lane
 ---
 
 Use the hyperpowers:executing-plans skill exactly as written.
 
-**Delegation model:** This command uses blocking subagent dispatch. The lead reads a pre-planned task list and dispatches a fresh executor subagent (Sonnet by default, promotable per skills/common-patterns/pipeline-constants.md) per task via the Agent tool. The executor returns one status line (DONE:, BLOCKED:, or NEEDS_HELP:), a DONE optionally followed by RED/FLAG report lines. The lead runs two-stage per-task review (Stage 1: epic-coherence check by the lead; Stage 2: an outcome check by a fresh code-reviewer that answers the lead's questions, at full depth on pattern-setting tasks), then proceeds to the next task. A reviewer subagent validates the assembled whole at the end.
+**Arguments:** one epic id or several. Each epic is a lane of the same run (`skills/common-patterns/run-contract.md`).
 
-**Resumption:** If work was previously started, the skill resumes from bd state — use `bd list --parent <epic-id>` to find remaining tasks.
+**What it does:** The lead dispatches a background executor per task in the lane's own worktree, reviews each task in two stages, runs the lane's validation task and the end-of-epic reviewer, opens the MR, and closes the epic. It asks nothing on the way: choices become recorded defaults, a hard stop parks one lane while the others continue, and the run ends with a sign-off page (`skills/common-patterns/decision-protocol.md`).
+
+**Resumption:** the skill resumes from the run directory named in the epic's bd notes, and from bd itself.

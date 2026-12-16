@@ -61,9 +61,31 @@ than restate it.
 Reviewers propose the tag on each finding; the lead owns final
 classification and may retag with a one-line bd note.
 
-**Round cap: 2** — two capability fix→re-review rounds per task (Stage 2),
-and two full end-of-epic gap rounds, then escalate to the user. Single
-source for this constant.
+## Round Caps
+
+Single source for every review cap. Needing a round beyond one is a hard
+stop (`decision-protocol.md`).
+
+- **Stage 2: 2** capability fix→re-review rounds per task. A validation
+  task's re-runs after a defect count the same way.
+- **End of epic: 2** gap rounds. Only a round that carried a `[capability]`
+  gap counts; a round of `[convention]` gaps alone closes on the lead's fix
+  and is not re-reviewed.
+- **SRE batch review: 2** re-reviews per task tree (3 runs).
+
+## Heavy-Job Gate
+
+Executors have no count cap. What is limited is heavy commands (a full
+database suite, bringing up a stack), because they exhaust the host and every
+session on it shares the host. The project's executor-environment file names
+them, their host-wide limit, and how to count the ones running
+(`run-contract.md`).
+
+Before dispatching an agent whose work runs a heavy command (a task whose
+spec names one, the end-of-epic reviewer, or the test run in
+finishing-a-development-branch), count what is running on the host, other sessions included. At the limit, that lane
+waits and the others go on. A project that names no heavy commands has no
+gate.
 
 ## Severity Anchor
 
@@ -203,7 +225,8 @@ Default executor model is Sonnet. A task spec containing the line
 1. The planner at spec time, for irreducibly hard tasks
 2. SRE batch review, as a recommendation
 3. The lead automatically on re-dispatch, one escalation rung before
-   interrupting the user — always after a first BLOCKED; after Stage 2
+   parking the lane — always after a first BLOCKED, except a validation
+   task's (`spec-templates.md`, Validation kind); after Stage 2
    CONCERNS only when the lead classifies the concern as `[capability]`
    (see Finding Classification above). `[convention]` concerns never
    promote. executing-plans owns this classification; this entry defers
@@ -233,7 +256,7 @@ executor's model only; neither implies the other.
 
 What brainstorming hands to executing-plans. "Complete" means all four:
 1. Every task for the epic exists in bd (no tasks created during execution;
-   sole exception: reviewer gap-fix tasks).
+   sole exception: fix tasks for a reviewer gap or a validation defect).
 2. Every task has a self-contained two-tier spec
    (`skills/common-patterns/spec-templates.md`).
 3. Dependencies are recorded so execution order is derivable from bd alone.

@@ -19,7 +19,7 @@ HIGH FREEDOM — Socratic questioning within steps adapts to context. The 6-step
 | 3 | Decompose into leaf epics | Proposed epic list with boundaries |
 | 4 | Architecture Impact Check at initiative level | /intuition offered if any YES |
 | 5 | Create leaf epics in bd with dependencies | bd epics with requirements and ordering |
-| 6 | Handoff to brainstorming | User routes each leaf epic to /brainstorm |
+| 6 | Handoff to brainstorming | User names the leaf epics to take into a run |
 
 **Invocation patterns:**
 - `/hyperpowers:preordain` — user arrives with a large initiative
@@ -59,7 +59,7 @@ Ask focused questions to understand what the user wants to build and why. Use th
 - Are there ordering constraints — work that must ship before other work can start?
 - What's the timeline or priority?
 
-**Question format:** follow `skills/common-patterns/question-format.md` (AskUserQuestion-native; at most 4 per round; recommended option first with evidence; one critical/blocking question at a time). Stop when the initiative scope and success condition are clear. Record each answer in a "Key Decisions Made" running log.
+**Question format:** follow `skills/common-patterns/question-format.md`. Stop when the initiative scope and success condition are clear. Record each answer in a "Key Decisions Made" running log.
 
 ---
 
@@ -212,19 +212,17 @@ Present the handoff to the user:
 - bd-[id]: [Epic 2 Name] (blocked by bd-[Epic 1 id])
 ...
 
-Each leaf epic is ready for a brainstorm session. Suggested order follows dependencies:
-1. /hyperpowers:brainstorm for [Epic 1] (no blockers)
-2. /hyperpowers:brainstorm for [Epic 2] (after Epic 1 ships)
-...
+Each leaf epic can be a lane of a run, with its own branch and MR. One brainstorm
+takes as many as you name: it settles their open questions together, then plans and
+builds them side by side. An epic that depends on another starts when that one's MR opens.
 
-You can brainstorm and execute epics sequentially, or run parallel brainstorm sessions
-for epics with no blocking dependencies. All leaf epics contribute to a single branch/MR
-if that's the delivery model.
+Suggested first run:
+/hyperpowers:brainstorm bd-[Epic 1] bd-[Epic 2] ...
 
-Ready to start with [Epic 1]?
+Which epics go in the first run?
 ```
 
-The user drives which epic to brainstorm first. Do not auto-invoke /brainstorm.
+The user drives which epics to take first. Do not auto-invoke /brainstorm.
 
 </the_process>
 
@@ -264,7 +262,7 @@ Before claiming preordain session is complete:
 - [ ] /intuition offered if any YES (and routing decision recorded)
 - [ ] All leaf epics created in bd rendering the brainstormable unit (Requirements, Boundaries, Dependencies, Settled Decisions, Open for Design, Context for Brainstorming)
 - [ ] Blocking dependencies set in bd for epics with ordering constraints
-- [ ] Handoff presented to user with suggested brainstorm order
+- [ ] Handoff presented to user with a suggested first run
 - [ ] No tasks created (only epics)
 - [ ] No circular dependencies in the dependency graph
 </verification_checklist>
@@ -276,7 +274,7 @@ Before claiming preordain session is complete:
 
 **Calls (never auto-invokes, always offers):**
 - `/hyperpowers:intuition` — offered at Step 4 if Architecture Impact Check has any YES
-- `/hyperpowers:brainstorm` — offered at Step 6 handoff; user decides when and which epic to start
+- `/hyperpowers:brainstorm` — offered at Step 6 handoff, with one leaf epic or several; user decides when and which
 
 **Produces:**
 - Leaf epics in bd, each conforming to the brainstormable unit's bd transport (`skills/common-patterns/brainstormable-unit.md`) and independently brainstormable

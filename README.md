@@ -17,11 +17,11 @@ Reusable workflows for common development tasks:
 - **portent** - Draft or check multiservice phase planning docs in a planning repo; slices conform to the brainstormable-unit schema (`skills/common-patterns/brainstormable-unit.md`)
 - **preordain** - Decompose large initiatives into leaf epics with dependencies; escalation target when brainstorming scope exceeds the sizing gate (see `skills/common-patterns/pipeline-constants.md`)
 - **consider** - Lightweight Socratic thinking partner for exploring ideas before committing to build; routes to brainstorming or intuition when ready
-- **brainstorming** - Interactive design refinement — picks the smallest delta that meets the requirements, produces the epic (with the problem's origin named) and the complete verified task tree, batch-reviewed by SRE
+- **brainstorming** - Interactive design refinement for one epic or several — settles the calls only you can make (how the change will be validated included) and closes with a sign-off page; then, with no further questions, produces each epic (with the problem's origin named) and its complete verified task tree, batch-reviewed by SRE
 - **writing-plans** - Expand or repair specs for tasks that lack them (gap-fixes, amendments) — off the standard flow
-- **executing-plans** - Lead establishes an epic/<epic-id> working branch (never the default), dispatches fresh executor subagent (Sonnet by default, promotable) per task from the upfront task list, runs two-stage review after each task (Stage 2 an outcome check answering the lead's questions, full depth on `Review: full` pattern-setting tasks; findings class-tagged `[capability]`/`[convention]` — convention lead-fixed directly, capability re-dispatched via the promotion ladder capped at 2 rounds before escalation), and persists gate-state (incl. the end-of-epic reviewer's APPROVED marker) to the epic's bd notes
+- **executing-plans** - Builds one or more planned epics as lanes of a run, each in its own worktree: a background executor per task (Sonnet by default, promotable), two-stage review after each (Stage 2 an outcome check answering the lead's questions, full depth on `Review: full` pattern-setting tasks; convention findings fixed by the lead, capability findings re-dispatched), an agent-run validation of the change, and an end-of-epic review; then opens the MR and closes the epic. Choices along the way are recorded defaults, and the run ends with a sign-off page
 - **review-implementation** - On-demand re-verification of an implementation against its bd epic spec (post-gap-fix re-check, auditing an epic implemented elsewhere, mid-epic sanity check) — the mainline gate already runs inside executing-plans' completion step
-- **finishing-a-development-branch** - Verifies the end-of-epic reviewer's APPROVED marker in the epic's bd notes, then presents integration options (merge/PR/keep/discard) and closes the epic
+- **finishing-a-development-branch** - Verifies the end-of-epic reviewer's APPROVED marker in the epic's bd notes, then integrates: executing-plans uses its MR path for every finished lane, and you can run it yourself to merge locally, keep, or discard
 - **sre-task-refinement** - Reviews the task tree so a cold executor can run each spec: strengthens weak criteria, adds the edge cases that have consequences, trims items no requirement needs; runs in batch against the full tree during brainstorming
 
 **Bug Fixing & Debugging:**
@@ -64,10 +64,10 @@ Quick access to key workflows:
 - `/hyperpowers:portent` - Draft or check phase planning docs against the brainstormable-unit schema (planning-repo sessions)
 - `/hyperpowers:preordain` - Decompose a large initiative into leaf epics with dependencies
 - `/hyperpowers:consider` - Explore ideas before committing to build (optional framing argument)
-- `/hyperpowers:brainstorm` - Start interactive design refinement
+- `/hyperpowers:brainstorm` - Start interactive design refinement, for an idea or for existing leaf epics
 - `/hyperpowers:write-plan` - Expand or repair specs for tasks that lack them
-- `/hyperpowers:execute-plan` - Orchestrate plan execution via executor subagent
-- `/hyperpowers:finish-branch` - Close epic and integrate branch after manual validation complete
+- `/hyperpowers:execute-plan` - Build one or more planned epics, through to an open MR each
+- `/hyperpowers:finish-branch` - Integrate an approved epic's branch your way: merge locally, open the MR, keep, or discard
 - `/hyperpowers:review-implementation` - On-demand re-verification of a completed implementation against its spec (not the mainline gate — that runs inside executing-plans' completion step)
 - `/hyperpowers:refactor-diagnose` - Diagnose code/design smells and refactor targets
 - `/hyperpowers:refactor-design` - Design refactor with composition, DI, and test strategy
@@ -83,7 +83,7 @@ Quick access to key workflows:
 
 Domain-specific agents for complex tasks:
 
-- **executor** - Implements a single bd task; fresh instance dispatched per task (Sonnet by default, promotable per `skills/common-patterns/pipeline-constants.md`); reads self-contained task spec, implements, commits, returns a one-line status (DONE/BLOCKED/NEEDS_HELP) to lead, a DONE carrying RED evidence and FLAG lines for the lead to follow up
+- **executor** - Implements a single bd task; fresh background instance per task (Sonnet by default, promotable per `skills/common-patterns/pipeline-constants.md`); reads its self-contained spec from bd, works in the worktree the dispatch names, commits, returns a one-line status (DONE/BLOCKED/NEEDS_HELP) to lead, a DONE carrying RED evidence and FLAG lines for the lead to follow up
 - **reviewer** - Verifies implementation against bd epic spec; APPROVED is defined positively and every gap is a contract miss or meets the Severity Anchor's Important bar; writes the verdict, led by an Architect Summary over file:line evidence, to a report file and returns one line
 - **code-reviewer** - Stage-2 per-task review: an outcome check against the task spec that answers the lead's questions by default, plus code quality on `Review: full` tasks; a concern is a contract miss or meets the same Important bar
 - **codebase-investigator** - Understand current codebase state and patterns
@@ -162,6 +162,16 @@ The `using-hyper` skill automatically loads at the start of each conversation an
 
 **Where work is tracked:** a forge issue (GitLab or GitHub) is the ask; a bd epic is the execution of one ask. bd never holds a backlog — anything that outlives an epic (a bug found outside one, a review follow-up, resolve-tension work) is a forge issue, proposed at a gate and filed only on your approval. The rule lives in `skills/using-hyper/SKILL.md`; the commands in `skills/common-patterns/forge-detection.md` (Issues).
 
+### Runs
+
+Building is always a **run** of one or more **lanes**, one epic each, whether or not you are watching:
+
+1. **Harvest.** You and Claude settle the calls only you can make. They end up on a local HTML page of cards; you answer each one and paste the result back.
+2. **Build.** Nothing is asked from here. Choices within the requirements become numbered defaults. A lane that hits something only you can decide parks, and the others go on.
+3. **Sign-off.** Each finished lane has an open MR. A second page carries every default and open question for you to accept, change, or veto.
+
+The run's plan, ledger, reviews, and validation evidence live in `~/.hyperpowers/runs/<date>-<slug>/`. A project can name an executor-environment file in its CLAUDE.md (`Executor environment: <path>`) with its command wrappers, its heavy commands and their host limit, and what validation needs. The rules are in `skills/common-patterns/run-contract.md` and `skills/common-patterns/decision-protocol.md`.
+
 ### Example Workflow
 
 ```
@@ -169,24 +179,18 @@ User: I need to add user authentication to my app
 
 Claude: I'm using the brainstorming skill to refine your authentication requirements.
 
-[Socratic questioning to understand requirements]
+[Questions, each with its setting and an example; research; a design and a validation plan]
+[Opens the harvest page; you answer the cards and paste the sign-off back]
 [Creates the epic and the complete verified task tree in bd; batch SRE review of the full tree]
 
-Claude: I'm using the executing-plans skill to orchestrate execution.
+Claude: I'm using the executing-plans skill.
 
-[Establishes working branch epic/bd-N — never dispatches on the default branch]
-[Dispatches fresh executor subagent per task — Sonnet by default, promotable]
-[Executor reads self-contained task spec, implements, commits, returns DONE/BLOCKED/NEEDS_HELP]
-[Lead runs two-stage review (Stage 1: epic coherence; Stage 2: outcome check + answers to the lead's questions, findings class-tagged [capability]/[convention]) after each task]
-
-Claude: The executor reports all criteria met. Dispatching the reviewer agent.
-
-[Reviewer verifies implementation, returns APPROVED]
-[Persists completion gate-state with Verdict: APPROVED marker to the epic's bd notes]
-
-Claude: I'm using the finishing-a-development-branch skill to wrap up.
-
-[Verifies the APPROVED marker in bd notes, creates PR, cleans up]
+[Dispatches a fresh executor per task in the epic's worktree]
+[Runs two-stage review after each task]
+[Runs the validation task: signs in through the new page, before and after, with screenshots]
+[Reviewer verifies the whole against the epic and approves]
+[Opens the MR with the validation evidence and the decisions made, and closes the epic]
+[Opens the sign-off page]
 ```
 
 ## Philosophy

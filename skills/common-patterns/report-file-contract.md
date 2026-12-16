@@ -31,7 +31,7 @@ verdicts, and introduce no verdict vocabulary. Counts on a return line are
 what the file holds — a lead reads them as a pointer, never as the finding.
 
 Short returns stay inline: the executor's verdict line plus its report
-lines, the Stage-2 code-reviewer's verdict line plus concern and answer
+lines, the planner's line plus its defaults, the Stage-2 code-reviewer's verdict line plus concern and answer
 lines, the test-runner's summary,
 and the prose summaries of codebase-investigator and internet-researcher.
 Adding a dispatch to the table above is a contract change: name its terminal
@@ -40,8 +40,10 @@ skill and from every dispatch site.
 
 ## Lead side — dispatching
 
-- Supply an absolute path in the lead's session scratchpad, one file per
-  dispatch, under a directory named for the run:
+- Supply an absolute path, one file per dispatch. A report made while
+  building (SRE batch review, end-of-epic reviewer) goes in the run
+  directory, under `reviews/<epic-id>/` (`run-contract.md`): a reboot or a
+  crash clears the scratchpad. Every other flow uses the session scratchpad:
   `<scratchpad>/<flow>-<id>/<mode-or-role>.md`. Members of a parallel
   fan-out never share a file.
 - The dispatch prompt carries the line `Report path: <path>` and cites this
@@ -95,7 +97,8 @@ On a non-compliant return:
    only the non-compliant member, alone; compliant members' files stand.
 3. On a second non-compliant return: stop, persist a gate-state to the
    epic's bd notes where an epic exists (`loop-interfaces.md`), and escalate
-   to the user with whatever the file holds. A stalled report is never
+   to the user with whatever the file holds; in a run, park the lane
+   (`decision-protocol.md`, Hard stops). A stalled report is never
    silently dropped and never replaced by the lead's own reading.
 
 This counter is channel failure only. It is separate from any quality loop

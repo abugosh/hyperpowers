@@ -1,7 +1,7 @@
 # Task Spec Templates (Two-Tier)
 
 Single source of truth for the two-tier task spec format and the
-prep-refactor kind. Brainstorming, writing-plans, sre-task-refinement, and
+prep-refactor and validation kinds. Brainstorming, writing-plans, sre-task-refinement, and
 the executor all reference this file — never restate the templates.
 
 Time bands, the hard ceiling, and the spec-depth rule are defined in
@@ -110,6 +110,39 @@ existing suite is the evidence, so Verification names the suite command,
 green before the change and green after. Consumers cite this section; none
 restates it.
 
+## Validation kind
+
+An epic whose change a user or a caller can observe has one task that
+exercises the change the way they reach it: a browser walk for a screen,
+requests against a running stack for an API. It is the last task in the tree,
+so it runs before the end-of-epic review. It is a medium spec with one
+standing line directly under `## Goal`:
+
+    Kind: validation
+
+- **Context** carries the plan settled at the harvest: the method, the
+  persona and data, what the environment needs and how to get it (the
+  executor-environment file, `run-contract.md`), and how to leave a shared
+  stack as it was found.
+- **Implementation** lists what to exercise, item by item, each with what
+  should be seen. Every item is captured twice: after, at the lane's
+  worktree, and before, at a temporary worktree the executor adds at the
+  dispatch's `Base:` (`git worktree add --detach`) and removes when done.
+- **Verification** is that `validation/<epic-id>/EVIDENCE.md` in the run
+  directory has an entry per item: what was done, what was seen before and
+  after, the screenshot or response file, and `works` or `defect`.
+- There is no Tests section and no commit. The task changes no code.
+
+**A defect** is reported, not fixed: the executor returns DONE with one
+`FLAG: defect: <what, where>` line each. The lead handles it as a
+`[capability]` gap (executing-plans, Validation). A defect the before capture
+also shows is not this epic's: it becomes an issue draft on the sign-off
+page.
+
+**When it cannot run** (no browser connected, stack down) the executor
+returns BLOCKED naming what is missing. The task is not promoted or retried.
+What the lead does then is in executing-plans, Validation.
+
 ## Classification examples
 
 Definitions and time bands live in `pipeline-constants.md`. Examples:
@@ -121,4 +154,4 @@ Definitions and time bands live in `pipeline-constants.md`. Examples:
   for irreducible complexity that cannot be fully specified upfront.
 
 A task with an Implementation section and Tests section must be classified
-as medium. A task with only exact change descriptions can be simple.
+as medium, and so is a validation task. A task with only exact change descriptions can be simple.

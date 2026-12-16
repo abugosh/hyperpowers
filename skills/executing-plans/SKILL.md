@@ -1,40 +1,37 @@
 ---
 name: executing-plans
-description: Lead reads pre-planned task list, dispatches fresh blocking executor subagent (Sonnet by default, promotable) per task, runs two-stage per-task review, and escalates to user when plan proves invalid.
+description: Use when one or more bd epics have complete task trees and are ready to build - runs them as lanes of one run, dispatching a background executor per task in the lane's worktree, two-stage review per task, agent-run validation, an end-of-epic review, then opens each lane's MR and closes its epic.
 ---
 
 <skill_overview>
-Lead orchestrates execution of a pre-planned task list. All tasks exist in bd before execution begins. Lead dispatches a fresh executor subagent per task, runs two-stage review (lead epic-coherence check + Stage-2 code-reviewer outcome check that answers the lead's questions, at full depth with code quality on pattern-setting tasks), and escalates to user when the plan proves invalid. Epic requirements are immutable.
+The lead runs one or more planned epics to open MRs. Each epic is a lane with its own worktree. Per task, the lead dispatches a fresh executor and runs a two-stage review (its own epic-coherence check, then a code-reviewer's outcome check that answers the lead's questions). Per lane, it runs the validation task and the end-of-epic reviewer, opens the MR, and closes the epic. It asks the user nothing between the harvest and the sign-off page. Epic requirements are immutable.
 </skill_overview>
 
 <rigidity_level>
-MEDIUM FREEDOM — Pre-dispatch verification uses judgment. Dispatch, review, and escalation protocol are rigid (follow exactly). Do not skip stage 1 or stage 2 review. Do not redesign the plan autonomously.
+MEDIUM FREEDOM — Which lane to move next, and what to ask a reviewer, are judgment. Dispatch, review, caps, and hard stops are rigid (follow exactly).
 
-The lead never implements task work in the lead context. One carve-out: `[convention]`-class finding fixes (Stage 2 CONCERNS handling and the GAPS FOUND branch below), which the lead applies directly. A convention fix must never change behavior — the moment it would, it stops being a convention fix (retag and dispatch it).
+The lead never implements task work in the lead context. One carve-out: the fix for a `[convention]` finding, which the lead applies directly. A convention fix never changes behavior, and a convention fix to a comment cuts or deletes it, never extends it (`skills/common-patterns/prose-style.md`, Comment Policy). The moment a fix would change behavior it is `[capability]`: retag it in a one-line bd note and dispatch it.
 </rigidity_level>
 
 <quick_reference>
+| Step | Action | Home of the rule |
+|------|--------|------------------|
+| 1 Startup | Open the run; load each epic; check specs; create or find worktrees | `run-contract.md` |
+| 2 The loop | One task in flight per lane; act on each return as it arrives | `run-contract.md`; Heavy-Job Gate in `pipeline-constants.md` |
+| 3 Dispatch | Verify the branch, record the base SHA, dispatch in the background | `run-contract.md`, Dispatch |
+| 4 Returns | DONE → Stage 1, Stage 2, close. BLOCKED, NEEDS_HELP → re-dispatch or hard stop. RUNNING → no action | `loop-interfaces.md`, Verdict Contracts |
+| 5 Validation | The lane's last task exercises the change; defects go through the fix loop | `spec-templates.md`, Validation kind |
+| 6 Hard stop | Park the lane, persist its gate-state, move the others | `decision-protocol.md`, Hard stops |
+| 7 Lane completion | End-of-epic reviewer, architecture check, MR, close the epic | `finishing-a-development-branch`, Option 2 |
+| 8 Run end | Sign-off page; apply what the user pastes back | `decision-protocol.md`, Sign-off |
 
-| Step | Action | How |
-|------|--------|-----|
-| **Startup** | Load epic, list all tasks, verify specs | `bd show <epic-id>` + `bd list --parent <epic-id>` |
-| **Branch** | Establish working branch; never dispatch on the default | `git branch --show-current` (+ `git checkout -b epic/<epic-id>` when on main) |
-| **Pre-dispatch** | Verify spec exists and dependencies met | `bd show <task-id>` |
-| **Dispatch** | Record base SHA, then fresh blocking executor subagent per task | `git rev-parse HEAD` + Agent tool (no team_name, Sonnet unless promoted) |
-| **Stage 1** | Lead reads diff vs recorded base SHA for epic coherence (boy-scout cleanup is in-scope, not drift) | `git merge-base --is-ancestor <hash> HEAD` + `git diff <base-SHA>..HEAD` |
-| **Stage 2** | Stage-2 code-reviewer: outcome check (spec-match, the spec's named tests run) + answers to the lead's numbered questions; full depth adds code quality on `Review: full`; findings resolve by class — `[convention]` lead-fixed, `[capability]` re-dispatched (cap: 2 rounds — `pipeline-constants.md`) | Agent tool (Sonnet; Opus at full depth) |
-| **Escalation** | Halt, summarize, recommend, wait | AskUserQuestion |
-
-**Critical:** Executor returns one verdict line (DONE:, BLOCKED:, or NEEDS_HELP:) — a DONE optionally followed by `RED:`/`FLAG:` report lines, never a multi-section envelope. Parse the first word only; report lines feed Stage 2, never control flow. All three loop verdict vocabularies are single-sourced in `skills/common-patterns/loop-interfaces.md` (Verdict Contracts).
-
+The `.md` files named here are in `skills/common-patterns/`.
 </quick_reference>
 
 <when_to_use>
-**Use after brainstorming produces a complete task tree for an epic** (contract defined in `skills/common-patterns/pipeline-constants.md`, Complete Task Tree).
+Use after brainstorming or a planner has produced a complete task tree for each epic (`skills/common-patterns/pipeline-constants.md`, Complete Task Tree). Takes one epic or several; with several, each is a lane of the same run.
 
-All tasks must exist in bd with specs before invoking this skill. If tasks are missing specs, route the spec-less tasks through writing-plans (the off-mainline spec repair utility) first. Writing-plans carries a mandatory per-expansion user-approval gate — routing happens at startup only, never mid-flight.
-
-If invoked mid-epic: `bd list --parent <epic-id>` to find remaining open tasks. Resume from the next unfinished task in dependency order.
+Invoked mid-epic, it resumes from the run directory and bd.
 </when_to_use>
 
 <the_process>
@@ -43,391 +40,264 @@ If invoked mid-epic: `bd list --parent <epic-id>` to find remaining open tasks. 
 
 ## 1. Startup
 
-```bash
-bd show <epic-id>              # Load epic details
-bd list --parent <epic-id>     # List all child tasks
-```
+**Open the run** (`skills/common-patterns/run-contract.md`). Each epic's bd notes name its run directory on a `Run:` line. With none, create the directory and `PLAN.md`, and write the line. When `LEDGER.md` already has entries, this is a resume: follow that file's resuming order.
 
-### Branch Establishment
+**Load each epic:**
 
 ```bash
-git branch --show-current
+bd show <epic-id> --json | jq -r '.[0] | .title, .design, .notes'
+bd list --parent <epic-id> --all -n 0
 ```
 
-- On the default branch (main/master) → create the epic branch: `git checkout -b epic/<epic-id>`. If `epic/<epic-id>` already exists (e.g. resuming after a subagent left the repo on main — the exact bd-go7m incident), check it out instead: `git checkout epic/<epic-id>`.
-- On any other branch → accept it as-is (resumes and user-created branches are both valid).
-- Empty output (detached HEAD) → not on any branch; create the epic branch from here (`git checkout -b epic/<epic-id>`), which preserves the current state.
+Hold for the whole session:
+- **Requirements** — immutable. Never water one down.
+- **Success Criteria** — what the lane must show.
+- **Anti-Patterns** — forbidden. Reject any change that violates one.
+- The latest **GATE STATE** block, when there is one: resume from what it records.
 
-Record the result as the **working branch** for the session. Executors are NEVER dispatched on the default branch.
+**Check every spec.** A task with an empty spec, or one carrying an elision or placeholder ("[Remaining steps truncated]", "[see parent]", "[TBD]", "[detailed above]"), has no spec. Route it through `hyperpowers:writing-plans` now, before that lane starts; never mid-flight.
 
-Subagents can and do switch branches. Re-verify `git branch --show-current` equals the working branch (a) before every executor dispatch and (b) before every lead-side git commit or bd mutation that triggers a sync commit (bd close, bd update, gate-state persist). On mismatch: `git checkout <working-branch>` before proceeding.
+**Check the worktrees.** Every lane has a worktree and a branch per repo, recorded in `PLAN.md`'s lane table.
 
-**Extract and hold for the entire session:**
-- **Requirements** — IMMUTABLE. Never water down.
-- **Success Criteria** — Your completion checklist.
-- **Anti-Patterns** — FORBIDDEN. Reject any executor action that violates these.
+## 2. The Loop
 
-**Read the epic's bd notes for the latest GATE STATE block** — if one exists, resume from the state it records rather than re-deriving it (format: `skills/common-patterns/loop-interfaces.md`).
+Take the next ready task in every lane that has none in flight: its blocking dependencies are closed, and the Heavy-Job Gate (`skills/common-patterns/pipeline-constants.md`) lets it start. Then act on each return as its notification arrives, and dispatch that lane's next step before turning to another. Append one line to `LEDGER.md` per event: dispatch, return, review result, close, default, hard stop.
 
-**Verify:** Every task has a non-empty spec (design field). A spec containing a bracketed elision or placeholder marker — e.g. "[Remaining steps truncated]", "[see parent]", "[TBD]", "[detailed above]" — is a missing spec, not a valid one. If any task is missing a spec (empty or truncated/placeholder), do not start execution — route the spec-less tasks through writing-plans (the off-mainline spec repair utility). Its per-expansion approval gate runs before execution starts — never route to it mid-flight.
+The run ends when no lane can move: each is closed, parked, kept local at the user's word, or waiting on a parked lane.
 
-**Determine execution order** from bd dependencies. Tasks blocked by uncompleted dependencies must wait.
+## 3. Dispatch
 
-## 2. Pre-dispatch Verification
-
-Before dispatching each task, verify:
-1. Task has a non-empty spec (design field), free of truncation/placeholder markers.
-2. Blocking dependencies are met (all tasks that must complete before this one are done).
-3. Current branch equals the working branch (`git branch --show-current`) — restore it if a subagent switched branches.
-
-If any check fails, skip the task and note why.
-
-## 3. Executor Dispatch
-
-Before dispatching, record the current commit as this task's base SHA. Stage 1 diffs against it later, so a multi-commit executor run is fully visible:
+Subagents can and do switch branches. Before every dispatch, and before every commit of your own in a worktree:
 
 ```bash
-git rev-parse HEAD    # Save as this task's base SHA
+git -C <worktree> branch --show-current    # must be the lane's branch; if not, check it out
+git -C <worktree> rev-parse HEAD           # this task's base SHA; Stage 1 diffs against it
 ```
 
-**Dispatch model:** Use `"sonnet"` unless the task spec contains the line `Executor: opus` — then use `"opus"`. See skills/common-patterns/pipeline-constants.md for the full promotion-flag definition (planner-set, SRE-recommended, or lead-auto-promoted).
+Dispatch `hyperpowers:executor` with the template in `skills/common-patterns/run-contract.md` (Dispatch). Model: `sonnet`, or `opus` when the task's spec or notes carry `Executor: opus` (`skills/common-patterns/pipeline-constants.md`, Executor Promotion Flag).
 
-Dispatch a fresh executor subagent for the current task:
+The prompt is the template and nothing else: no epic context, no other task's details, no pasted spec. The spec's Why section is the executor's context.
 
-```
-Agent tool:
-  subagent_type: "hyperpowers:executor"
-  model: "sonnet"    # "opus" if the task spec contains the line `Executor: opus`
-  prompt: |
-    Execute this task:
+### Re-dispatch
 
-    Task: <bd-task-id>
+The same template, with the task's first base SHA, so reviews see the whole task, and one of these blocks beneath it:
 
-    <paste full task spec from bd show output here>
+| Why | Block |
+|-----|-------|
+| Stage 1 found a conflict with the epic | `The prior attempt conflicts with the epic:` and the violations |
+| The DONE commit is missing, or the tree is dirty | `The prior run returned DONE but the work did not land: <what you found>. Check git log and git status, complete what remains, commit everything, and return the real hash.` |
+| Stage 2 raised `[capability]` concerns | `Code review found:` and those concern lines only, then `Explain the fix in the commit message body, not in a comment.` |
+| BLOCKED, now resolved | `The prior executor was blocked: <what>. Resolution: <instruction>.` |
+| NEEDS_HELP, now answered | `Answer to your question: <answer>.` |
+| Validation items need another run | `Run only these items again and replace their entries in EVIDENCE.md: <items>.` |
+| The executor stopped without a verdict | `A prior executor stopped without finishing. Check git log and git status, and continue from there.` |
 
-    Working directory: <pwd>
-    Branch: <working branch>
-```
+## 4. Handle the Return
 
-The prompt contains ONLY the task ID line and the task spec. No epic context, no adjacent task details. The task spec's Why section provides the necessary context.
+Parse the first word. Report lines (`RED:`, `FLAG:`) feed Stage 2 and never change the flow.
 
-The Agent tool blocks until the executor returns. Parse the first word of the return value.
+### RUNNING
 
-## 4. Handle Executor Return
+The executor is waiting on a long command. Set the timer `skills/common-patterns/run-contract.md` (Waiting on an executor) describes and move another lane. The verdict comes in a later notification.
 
 ### DONE
 
-Executor committed the work. Hold its report lines — `RED:` and `FLAG:` after the DONE line (`skills/common-patterns/loop-interfaces.md`, Verdict Contracts) — for Stage 2; they change nothing on their own. A spec with a Tests section whose DONE carries no RED line counts as carrying `FLAG: no RED evidence`. Then run two-stage review:
+A spec with a Tests section whose DONE carries no `RED:` line counts as carrying `FLAG: no RED evidence`.
 
-**Stage 1 — Lead epic-coherence check:**
-
-First, verify the DONE-declared commit actually landed — the hash at the fixed position immediately after `DONE: ` (contract: `skills/common-patterns/loop-interfaces.md`, Verdict Contracts):
+**Stage 1 — the lead's epic-coherence check.** First, that the work landed:
 
 ```bash
-git merge-base --is-ancestor <done-hash> HEAD   # exit 0 = the DONE hash landed
-git status --porcelain                          # must print nothing (clean tree)
+git -C <worktree> merge-base --is-ancestor <done-hash> HEAD   # exit 0 = landed
+git -C <worktree> status --porcelain                          # must print nothing
 ```
 
-Any non-zero exit from the ancestry check counts as not-landed — including a malformed or truncated hash (`fatal: Not a valid object name`); treat it as a contract failure, not a tooling problem. Untracked files count as a dirty tree — `git status --porcelain` prints `??` lines for them. If the hash is not in HEAD's history OR the tree is dirty: do NOT review the diff — re-dispatch using the commit-landed failure template (below).
+A non-zero exit, a malformed hash included, or any output from `status`, untracked files included, means it did not land: re-dispatch without reading the diff. Otherwise read everything the executor committed:
 
-Only after both checks pass, review the range that was actually committed:
 ```bash
-git diff <base-SHA>..HEAD    # Diff against the commit recorded before dispatch (Step 3), not just the
-                              # immediately preceding commit — an executor may have made several.
-                              # The clean-tree check above has already ruled out uncommitted
-                              # leftovers, so this range reads exactly what was committed.
+git -C <worktree> diff <base-SHA>..HEAD
 ```
-Read the diff for what only the lead can see and the Stage-2 code-reviewer cannot — the Stage-2 code-reviewer is never given the epic. Check for:
-- Violations of the epic's anti-patterns (FORBIDDEN list)
-- Watering-down of any immutable requirement
-- Contradictions with other tasks — already-completed work, or assumptions that remaining tasks depend on
 
-Do not re-check whether the implementation matches the task spec line-by-line — that is Stage 2's job. Do write down what the diff raises that the diff alone cannot settle — a test you cannot tell would have failed before the change, a caller you cannot see, a value the spec leaves open. Those become Stage-2 questions.
+Read it for what the code-reviewer cannot see, because it is never given the epic:
+- a violated anti-pattern
+- a watered-down requirement
+- a contradiction with another task, done or still to come, or with another lane
 
-**Sanctioned, not drift:** an executor that removed noise comments or corrected stale docstrings inside a file the spec already named was following the boy-scout rule (`skills/common-patterns/prose-style.md`), which makes that cleanup mandatory and in-scope. Do not flag it as scope drift. Opening a file the spec does not name is still drift — the boy-scout rule extends what gets fixed inside an authorized file, never which files are authorized.
+Any of these: re-dispatch. Do not re-check the task's spec line by line; that is Stage 2. Do write down what the diff raises that the diff cannot settle: a test you cannot tell would have failed before, a caller you cannot see, a value the spec leaves open. Those are Stage-2 questions.
 
-If any check above fails: note the violation(s), re-dispatch with feedback (see Stage 1 feedback template below).
+Cleaning up noise comments or stale docstrings in a file the spec names is the boy-scout rule (`skills/common-patterns/prose-style.md`), not drift. Opening a file the spec does not name is drift.
 
-**Stage 2 — Code-reviewer outcome check:**
+**Stage 2 — the code-reviewer's outcome check**, at the depth the spec sets (`skills/common-patterns/pipeline-constants.md`, Review Depth Flag).
 
-The fresh Stage-2 code-reviewer owns spec-match — the lens Stage 1 does not cover — at the depth the spec sets (`skills/common-patterns/pipeline-constants.md`, Review Depth Flag): outcome by default; full, adding code quality and the standing scope, when the spec carries `Review: full`.
-
-**Questions.** Number them. Every FLAG line gets at least one question that quotes it; Stage 1 adds its own. Ask what the reviewer can settle with evidence — "Would `<test>` fail at `<base-SHA>`?", "Which caller reaches `settings.ts:88` with an unscoped session?" — never a verdict or a reassurance: no "the lead has accepted this as forced", no "the suite is already green". A lead verdict in the prompt anchors the reviewer toward PASS, and a review is only worth dispatching if it can disagree. With no flags and nothing from Stage 1, the slot reads `none`.
+Number the questions. Every `FLAG:` line gets at least one that quotes it; Stage 1 adds its own. Ask what evidence can settle — "Would `<test>` fail at `<base-SHA>`?", "Which caller reaches `settings.ts:88` with an unscoped session?" — and never state a verdict or a reassurance ("the lead has accepted this", "the suite is already green"): a review is only worth dispatching if it can disagree.
 
 ```
 Agent tool:
   subagent_type: "hyperpowers:code-reviewer"
-  model: "sonnet"    # "opus" if the task spec contains the line `Review: full`
+  model: "sonnet"    # "opus" if the spec carries `Review: full`
+  run_in_background: true
   prompt: |
-    Review this change. Depth: <outcome|full>
-    Base commit: <base-SHA>
+    Stage-2 review of one task. Depth: <outcome|full>
 
-    Task spec:
-    <paste task spec here>
-
-    Changes (git diff):
-    <paste git diff output here>
+    Task: <task-id>
+    Spec: <the same command the executor was given>
+    Worktree: <absolute path>
+    Branch: <lane branch>
+    Base: <base-SHA>
+    Head: <done-hash>
+    Environment: <the executor-environment file, or none>
 
     Executor report:
-    <paste the RED: and FLAG: lines verbatim, or "none">
+    <the RED: and FLAG: lines verbatim, or "none">
 
     Questions from the lead:
-    1. <question>
-    2. <question>
+    1. <question, or "none">
 
-    This is a Stage-2 per-task review. Review per your charter
-    (agents/code-reviewer.md) at the depth above; the concern bar is the
-    Severity Anchor's in-epic paragraph (skills/common-patterns/pipeline-constants.md).
-    Reply per your Stage-2 verdict contract
-    (skills/common-patterns/loop-interfaces.md, Verdict Contracts).
+    Review per your charter (agents/code-reviewer.md) and reply per your
+    Stage-2 verdict contract (skills/common-patterns/loop-interfaces.md).
 ```
 
-**Answers.** Read every `ANSWER` line before acting on the verdict. A defect the reviewer found while answering arrives as a concern line and routes like any other.
+Read every `ANSWER` line before acting on the verdict. The lead owns final classification of each concern and may retag it with a one-line bd note (`skills/common-patterns/pipeline-constants.md`, Finding Classification).
 
-Task closure is owned by the lead — the executor never closes tasks. Exactly two paths authorize closure: a Stage-2 PASS, or a convention-only CONCERNS verdict whose every concern line has been lead-fixed, verified, and recorded (below). No other path closes a task, and both require verifying the working branch (Branch Establishment rule) before `bd close <task-id>`.
+- **`[convention]` concerns:** fix them yourself at the worktree now, verify each by grep or read, commit, and record it: `bd update <task-id> --append-notes "Convention concerns lead-fixed: <short list> (<commit hash>)"`. No re-dispatch and no second review.
+- **`[capability]` concerns:** re-dispatch with those lines, then review again. On the task's first re-dispatch, promote it: `bd update <task-id> --append-notes "Executor: opus (auto-promoted after Stage 2 [capability] CONCERNS)"`.
+- **Both:** fix the convention lines first, then re-dispatch.
 
-If the Stage-2 code-reviewer returns PASS: verify the working branch, run `bd close <task-id>`, then proceed to the next task.
-
-If the Stage-2 code-reviewer returns CONCERNS: the concern lines arrive class-tagged (`[capability]` or `[convention]`, one tag per line — format: `skills/common-patterns/loop-interfaces.md`). The lead owns final classification (`skills/common-patterns/pipeline-constants.md`, Finding Classification) and may retag a line; record the retag in a one-line bd note. Resolution splits by class:
-
-- **`[convention]` concerns — lead fixes them directly, now.** Edit the named sites yourself, verify by grep/read against each concern line, commit on the working branch, and record it: `bd update <task-id> --notes "Convention concerns lead-fixed: <short list> (<commit hash>)"`. No re-dispatch and no Stage-2 re-run for these lines. **Bound:** a convention fix must not change behavior, and a convention fix to a comment cuts or deletes it — never extends it (`skills/common-patterns/prose-style.md`, Comment Policy). If mid-fix it turns out to require one, stop, retag the line `[capability]` (one-line bd note), and route it through the capability path below.
-- **`[capability]` concerns — re-dispatch** with the capability concern list only (template below). Promotion rule unchanged: if this is the task's first re-dispatch and it is not already promoted, add `Executor: opus` to the task spec and note it in bd (e.g. `bd update <task-id> --notes "Auto-promoted to opus after Stage 2 [capability] CONCERNS"`). **Round cap (`skills/common-patterns/pipeline-constants.md`): after 2 capability fix→re-review rounds on the same task without PASS, stop and escalate (section 5), carrying the concern history from every round.**
-- **Mixed verdicts:** lead-fix the `[convention]` lines first, then re-dispatch with only the `[capability]` lines.
-
-A task is still NEVER closed with unaddressed concerns — every concern line is either lead-fixed (`[convention]`) or re-dispatched (`[capability]`).
-
-**Closing after CONCERNS.** A convention-only verdict — every concern line `[convention]` after any retags — closes on the lead-fix path, not on a Stage-2 re-run: no re-run is required or possible for these lines. Once every line is lead-fixed, verified by grep/read, committed, and recorded in the bd note above, verify the working branch (Branch Establishment rule) and run `bd close <task-id>`. A verdict carrying any `[capability]` line — capability-only or mixed — closes only when the re-dispatch loop reaches a Stage-2 PASS; if it hits the round cap first, the task stays open and escalates (section 5). The convention lead-fixes inside a mixed verdict never close the task on their own.
-
-**Stage 1 feedback template** (when the lead's epic-coherence check fails):
-```
-Re-execute this task. The prior attempt conflicts with the epic.
-
-Violations found:
-- <violation 1>
-- <violation 2>
-
-Task: <bd-task-id>
-
-Task spec:
-<paste task spec>
-
-Working directory: <pwd>
-Branch: <working branch>
-```
-
-**Commit-landed failure template** (DONE's hash missing from history, or dirty tree):
-```
-Re-execute this task. The prior run returned DONE but the work did not land:
-<the DONE hash <hash> is not in history / the working tree has uncommitted changes>.
-Check git log and git status, complete any remaining work, commit everything
-for this task, and return DONE: <commit-hash> — <summary> with the real hash.
-
-Task: <bd-task-id>
-
-Task spec:
-<paste task spec>
-
-Working directory: <pwd>
-Branch: <working branch>
-```
-
-**Stage-2 CONCERNS re-dispatch template** (the concern list carries only `[capability]` lines — `[convention]` lines were already lead-fixed):
-```
-Re-execute this task. The Stage-2 code review returned CONCERNS.
-
-Concerns to address:
-- <file:line — capability concern 1>
-- <file:line — capability concern 2>
-
-Explain the fix in the commit message body. The code carries at most a one-sentence hazard per site; nothing written to satisfy this review goes in a comment (skills/common-patterns/prose-style.md, Comment Policy).
-
-Task: <bd-task-id>
-
-Task spec:
-<paste task spec — include the `Executor: opus` line if promoting>
-
-Working directory: <pwd>
-Branch: <working branch>
-```
+**Closing.** Only the lead closes a task, and only two things allow it: a Stage-2 PASS, or a verdict whose every concern was `[convention]` and is now fixed, verified, and recorded. A verdict with any `[capability]` line closes only when a later Stage 2 passes. The Stage-2 round cap (`skills/common-patterns/pipeline-constants.md`, Round Caps) is a hard stop. Then `bd close <task-id>`.
 
 ### BLOCKED
 
-Executor hit an obstacle it could not resolve. Assess the scope:
+- **The spec or the environment is at fault** (wrong path, ambiguous step, missing fixture): resolve it and re-dispatch.
+- **First BLOCKED on this task:** promote it as well, with the same kind of note. A BLOCKED return is always a capability signal. A task is promoted once.
+- **The approach is broken, or what the remaining tasks assume is false:** hard stop.
+- **Two BLOCKED returns on one task, or three different tasks BLOCKED in one lane:** hard stop.
 
-**Task-level block** (wrong file path, ambiguous spec, missing fixture): Clarify and re-dispatch.
+A validation task follows section 5 instead.
 
-**Upstream-plan mismatch:** If the block reveals that an assumption from a shared planning layer is wrong (a contract, schema, or interface the plan doc asserts), emit a plan-impact notice (format: `skills/common-patterns/loop-interfaces.md`) into the epic's bd notes in addition to handling the block — the user carries it to the planning repo; sessions never write the shared docs.
-
-**Auto-promotion rung:** If this is the task's first BLOCKED return and it is not already promoted, add `Executor: opus` to the task spec before re-dispatching and note the promotion in bd (e.g. `bd update <task-id> --notes "Auto-promoted to opus after BLOCKED"`). This is one rung below interrupting the user. A BLOCKED return is always a capability-class signal — the executor could not do the work — so it always qualifies for auto-promotion, unlike Stage 2 CONCERNS, which must be classified first (see Stage 2 above). A task that is already promoted does not promote again; its next BLOCKED goes straight to the consecutive-BLOCKED threshold below (count this BLOCKED toward that task's total like any other — promotion path does not reset or bypass the count).
-
-```
-Re-execute this task. The prior executor was blocked: <description>.
-Resolution: <clarification or instruction>.
-
-Task: <bd-task-id>
-
-Task spec:
-<paste task spec — include the `Executor: opus` line if auto-promoting>
-
-Working directory: <pwd>
-Branch: <working branch>
-```
-
-**Plan-level block** (approach fundamentally broken, assumptions in remaining tasks are invalid): Trigger escalation protocol (see section 5).
-
-**Consecutive BLOCKED threshold** (the rung above auto-promotion):
-- 2 BLOCKED returns on the same task → trigger escalation (task-level issue that can't be clarified)
-- 3 different tasks BLOCKED → trigger escalation (systematic plan problem)
+When the block shows that an upstream shared plan is wrong (a contract, schema, or interface it asserts), also write a plan-impact notice to the epic's notes (`skills/common-patterns/loop-interfaces.md`). Sessions never edit the shared document.
 
 ### NEEDS_HELP
 
-Executor has a specific question. If the lead can answer:
+Answer from the epic, the plan, or the code, and re-dispatch. When none of them settles it, the answer you would recommend is a default: number it, record it, and re-dispatch with it (`skills/common-patterns/decision-protocol.md`, Defaults). When every possible answer changes a requirement, it is a hard stop. Never do the work in the lead context.
 
-Re-dispatch with the answer:
+## 5. Validation
+
+An epic whose change a user or caller can observe has a validation task, last in its tree (`skills/common-patterns/spec-templates.md`, Validation kind). Dispatch it like any other task, with the lane's base on the `Base:` line. Its DONE names the worktree's current HEAD, because it changes no code.
+
+- **Stage 1:** read `EVIDENCE.md`. Every planned item has a before and an after.
+- **Stage 2:** the code-reviewer checks the evidence against the spec's items. Add `Evidence: <run directory>/validation/<epic-id>/EVIDENCE.md` to its dispatch.
+- **Each `FLAG: defect`** is a `[capability]` gap. Create a fix task (section 7, gap tasks), run it through sections 3 and 4, then re-dispatch the validation task for the affected items. The validation task stays open until a run has no defect left.
+- **BLOCKED by its environment:** close it with `bd close <task-id> --reason "not run: <why>"` and record the default. The lane goes on.
+
+## 6. Hard Stops
+
+`skills/common-patterns/decision-protocol.md` (Hard stops) names the only four and how a lane parks. In the gate-state, and on the card the call becomes, say:
+- where the lane stands, in system terms
+- what failed and what it means for the system
+- what remaining work it affects
+- one recommendation: replan the remaining tasks, revert and redesign, or continue with named adjustments
+
+Never redesign the plan yourself. Every other lane keeps moving.
+
+## 7. Lane Completion
+
+When `bd list --parent <epic-id> -n 0` returns nothing (it lists every task not closed):
+
+**a. Dispatch the end-of-epic reviewer. MANDATORY.** Per-task review sees one diff at a time; this reviewer caught real gaps on 7 of 7 reworked epics that had passed it.
+
 ```
-Re-execute this task. Answer to your question: <answer>.
+Agent tool:
+  subagent_type: "hyperpowers:reviewer"
+  run_in_background: true
+  prompt: |
+    Review the implementation for epic <epic-id>.
+    Follow agents/reviewer.md exactly.
+    Epic: bd -C <repo holding the epic> show <epic-id> --json | jq -r '.[0] | .title, .design, .notes'
 
-Task: <bd-task-id>
+    Worktree: <absolute path>     # one set of three per repo
+    Branch: <lane branch>
+    Base: <the lane's base SHA>
 
-Task spec:
-<paste task spec>
-
-Working directory: <pwd>
-Branch: <working branch>
+    Environment: <the executor-environment file, or none>
+    Validation evidence: <run directory>/validation/<epic-id>/EVIDENCE.md, or "not run: <why>", or "none planned"
+    Report path: <run directory>/reviews/<epic-id>/review-<round>.md
+    Delegation: one test-runner per repo, nothing else (agents/reviewer.md Rule 6).
 ```
 
-If the lead cannot answer: escalate to user via AskUserQuestion. Wait for answer before re-dispatching.
+It returns one `REVIEW VERDICT:` line. Read the gap entries and Suggestions from the file's `## Implementation Review:` block. Handle a non-compliant return per `skills/common-patterns/report-file-contract.md`; it never counts as a gap round.
 
-## 5. Escalation Protocol
+**b. GAPS FOUND.** The lead owns final classification, as in Stage 2. Settle any `UNCERTAIN` row of the Evidence Summary with evidence of your own, or treat it as a `[capability]` gap.
 
-Triggered when:
-- Multiple tasks BLOCKED by the same root cause
-- Executor's changes contradict assumptions in remaining tasks
-- A task reveals the approach is fundamentally wrong
-- Consecutive BLOCKED threshold reached (see section 4)
-- A round cap is reached (see section 4 Stage 2 and section 6 GAPS FOUND; cap constant: `skills/common-patterns/pipeline-constants.md`)
+- **`[convention]` gaps:** fix, verify each against its entry, commit, and record in the epic's notes: `bd update <epic-id> --append-notes "Convention gaps lead-fixed: <short list> (<commit hash>)"`.
+- **`[capability]` gaps — gap tasks:** create a fix task per gap, with a spec per `skills/common-patterns/spec-templates.md`, and link it (`bd dep add <task> <epic-id> --type parent-child`). Run it through sections 3 and 4. When the fix changes something the validation exercised, re-dispatch the validation task for those items.
 
-**Steps — follow exactly:**
+A round with any `[capability]` gap is reviewed again once everything is fixed. **A round whose gaps were all `[convention]` closes on your fix: go to step c, with no re-review.** The cap on gap rounds is in `skills/common-patterns/pipeline-constants.md` (Round Caps); needing a round beyond it is a hard stop.
 
-1. **Halt execution immediately.** Do not dispatch the next task.
-2. **Summarize to user:**
-   - Where the epic stands: what it was building, in system terms — completed tasks trail as evidence (commit hashes), not the headline
-   - The failure and what it means: what failed, why, and the system-level consequence
-   - Remaining tasks affected
-   - One recommendation: replan remaining tasks / revert and redesign / continue with adjustments
-3. **Persist the gate, then wait.** Emit the gate-state block — including any accumulated plan-impact notices — and write it to the epic's bd notes (format: `skills/common-patterns/loop-interfaces.md`) — the user may return hours later or in a different session, and the question must be answerable in durable prose. Then wait for the user decision. Do NOT continue without user input.
-4. **After user responds:** Execute the user's chosen path. If user says "continue as-is," resume from the next unfinished task. If the specific blocked task is still blocked, skip it and note it as deferred.
+**c. Approved.**
 
-**Do not redesign the plan autonomously.** Present options; the user decides.
+1. Persist the completion gate-state, with its `Verdict: APPROVED` marker line, to the epic's notes (`skills/common-patterns/loop-interfaces.md`). Include any plan-impact notice: the implementation departed from an upstream shared plan in a way other services depend on.
+2. Record the reviewer's Suggestions in the epic's notes. Not acting on them is a default; they go on the end page. One worth an issue becomes an issue draft there.
+3. Run the post-build Architecture Impact Check (`skills/common-patterns/architecture-impact-check.md`, Post-Build Routing). A model update runs at the lane's worktree and is committed on its branch; with no model, the changes go in the lane's entry on the end page.
+4. Run `hyperpowers:finishing-a-development-branch` Option 2 for the lane, without its options question. It pushes each repo's branch, opens the MRs, closes the epic, and keeps the worktrees for review rounds. Then start any lane that was waiting on this one: its worktrees, then its planner (`skills/common-patterns/run-contract.md`).
 
-## 6. Completion
+Nothing waits on the user here. The one exception is a user who said, at the harvest or with the invocation, that a branch stays local: that lane stops after step 3 with its epic open, and they run `/hyperpowers:finish-branch`.
 
-After all tasks return DONE and pass two-stage review:
+## 8. Run End
 
-1. Verify all tasks are closed in bd:
-   ```bash
-   bd list --parent <epic-id> --status open
-   ```
-   Must return 0 open tasks.
-
-2. Dispatch the end-of-epic reviewer as a blocking subagent. **This dispatch is MANDATORY — you MUST NOT skip it.** "Every task passed per-task review" is not a review of the assembled whole: per-task review sees one diff at a time; the end-of-epic reviewer caught real gaps on 7 of 7 reworked epics. Skipping it because all tasks passed Stage 2 is the exact rationalization this gate exists to stop.
-   ```
-   Agent tool:
-     subagent_type: "hyperpowers:reviewer"
-     prompt: |
-       Review the implementation for epic <epic-id>.
-       Follow agents/reviewer.md exactly.
-       Start with: bd show <epic-id>
-       Report path: <scratchpad>/epic-<epic-id>/review-<round>.md
-       Delegation: one test-runner, nothing else — review every task yourself (agents/reviewer.md Rule 6).
-   ```
-
-   The reviewer returns one `REVIEW VERDICT:` line (`skills/common-patterns/loop-interfaces.md`, Verdict Contracts). Parse the verdict word immediately after `REVIEW VERDICT: `, then read the verdict block under `## Implementation Review:` in the report file for the Architect Summary, the gap entries, and any Suggestions. Check the return and handle a non-compliant one per `skills/common-patterns/report-file-contract.md` — cited, not restated: re-dispatch once with the same path so the reviewer resumes from the Task Reviews already on disk, then escalate (section 5) with the partial file. A non-compliant return is channel failure and never counts against the gap-round cap below. Each gap round gets its own `<round>` number so the re-review's file does not overwrite the round it re-checks.
-
-3. Handle the verdict:
-
-   **APPROVED:**
-
-   a. Verify the working branch, then persist the completion gate-state block to the epic's bd notes (format: `skills/common-patterns/loop-interfaces.md`), including any accumulated plan-impact notices. The block MUST include the machine-checkable marker line `Verdict: APPROVED (end-of-epic reviewer, <date>)` (format: `skills/common-patterns/loop-interfaces.md`). Any non-blocking `### Suggestions` section in the reviewer's report file goes to the epic's bd notes as optional follow-ups — never acted on in-round, same disposition as the GAPS FOUND branch — and is surfaced under **Needs you** (step c) as decisions.
-   b. Run the post-build Architecture Impact Check against the work just completed for this epic, per `skills/common-patterns/architecture-impact-check.md` (Post-Build Routing) — cite that file, do not restate the 5 questions here. Any YES routes per that file: dispatch `/ponder` in UPDATE mode when a model exists, or note-and-suggest in the completion report when no model exists.
-   c. Present final status to the user, at architect altitude per the Audience Contract (`skills/common-patterns/prose-style.md`, The Reader — cite, don't restate):
-      - **What was built:** at most 6 sentences of role-based plain language — the system change this epic delivered (components, behavior, contracts) — leaning on the reviewer's Architect Summary rather than restating the audit.
-      - **Decided during build:** judgment calls the lead made that the architect didn't see — retags, convention lead-fixes, promotions, Suggestions filed to bd notes — as plain descriptions; commit hashes may appear as trailing evidence, never as the narrative.
-      - **Needs you:** the manual-validation focus — what to exercise and why — plus any decisions left on file. The reviewer's Suggestions filed in step a are decisions, not a record: list each with what it would take, and ask whether it comes in before finish-branch, becomes a ticket, or is dropped. The lead files no ticket on its own.
-      No internal vocabulary (stage labels, class tags as narrative) belongs in this presentation; class tags may still appear in trailing evidence.
-   d. **STOP here.** Do not automatically call finishing-a-development-branch. The user needs time to test the implementation manually in their environment, verify edge cases automated tests don't cover, and confirm the feature works as expected in context. Closing the epic removes context the user may need during manual validation — let them explicitly trigger closure when ready.
-   e. The epic remains open. The user runs `/hyperpowers:finish-branch` when ready.
-
-   **GAPS FOUND:** Gap entries arrive class-tagged, same vocabulary as Stage 2 (`skills/common-patterns/loop-interfaces.md`); the lead owns final classification (`skills/common-patterns/pipeline-constants.md`, Finding Classification). Resolve by class:
-
-   - **`[convention]` gaps:** the lead fixes them directly under the same bounded carve-out as Stage 2 — no fix task, no executor. Edit, verify against each gap entry, commit on the working branch, and record it in the epic's bd notes (`bd update <epic-id> --notes "Convention gaps lead-fixed: <short list> (<commit hash>)"`). Same bounds — behavior unchanged, comments cut and never extended: if a fix turns out to require a behavior change, stop, retag it `[capability]`, and route it below.
-   - **`[capability]` gaps:** create fix task(s) inline — spec body per the tier templates in `skills/common-patterns/spec-templates.md` — and link each to the epic: `bd dep add bd-<fix-task> bd-<epic-id> --type parent-child` (the completion re-check and re-review enumerate tasks via `bd list --parent`) — then dispatch executors. This is the one exception to "all tasks planned upfront." These gap-fix tasks follow the same dispatch and two-stage review loop.
-
-   After ALL gaps are resolved — both classes — re-dispatch the end-of-epic reviewer. This re-review is mandatory and unchanged: convention gaps being lead-fixed does not exempt the epic from it.
-
-   **Round cap (`skills/common-patterns/pipeline-constants.md`): after 2 full gap rounds (2 reviewer re-dispatches following the initial review) without APPROVED, stop and escalate (section 5), carrying the outstanding gap list.**
-
-   Any non-blocking Suggestions section the reviewer returns goes to the epic's bd notes as optional follow-ups — it never blocks approval and is never fixed in-round.
-
-   **If the review reveals sibling-relevant divergence** — the implementation departed from an upstream shared plan in a way other services or epics depend on — emit a plan-impact notice (format: `skills/common-patterns/loop-interfaces.md`) into the epic's bd notes; the user carries it to the planning repo; sessions never write the shared docs.
+When no lane can move, build the end page, open it, and apply the block the user pastes back, all per `skills/common-patterns/decision-protocol.md` (Sign-off). The page is the report; print its path and nothing that repeats it.
 
 </the_process>
 
 <examples>
 
 <example>
-<scenario>Normal task dispatch and DONE return with passing review</scenario>
+<scenario>A DONE with a flag, through both stages</scenario>
 <code>
-Lead records base SHA (git rev-parse HEAD → a1b2c3d), then verifies bd-42: non-empty spec, no
-blocking dependencies pending. Dispatches executor on Sonnet (spec carries no promotion flag;
-dispatch prompt includes "Task: bd-42").
-Executor returns:
+Lane A, base a1b2c3d. The executor returns:
 "DONE: 3f9a1b2 — Added error handling to auth.ts:validate() and committed.
 RED: rejects missing token — expected status 401, received 500
 FLAG: auth.ts:52 returns 401 for an expired token too; the spec names only missing tokens"
 
-Stage 1: hash 3f9a1b2 in history ✓, tree clean ✓, git diff a1b2c3d..HEAD → no anti-pattern
-violations, requirements intact, no conflict with other completed tasks. ✓
-Stage 2 (outcome depth — the spec carries no `Review: full`), with the report lines and:
+Stage 1: 3f9a1b2 is in history, the tree is clean, and the diff a1b2c3d..HEAD breaks no
+anti-pattern and touches nothing another lane owns.
+Stage 2, with the report lines and one question:
   1. FLAG "auth.ts:52 returns 401 for an expired token too" — which callers reach validate()
      with an expired token, and does any test pin the status they get?
-Code-reviewer returns:
+It returns:
 "PASS
-ANSWER 1: one caller, session.ts:30 (refresh path); auth.test.ts:88 now asserts 401 — read, not run"
+ANSWER 1: one caller, session.ts:30 (refresh path); auth.test.ts:88 asserts 401 — read, not run"
 
-Lead closes bd-42 (`bd close bd-42`). Proceeds to bd-43.
+The lead closes the task, adds a ledger line, and dispatches lane A's next.
 </code>
 </example>
 
 <example>
-<scenario>NEEDS_HELP — lead answers and re-dispatches</scenario>
+<scenario>Re-reviewing a round that found only comment wording</scenario>
 <code>
-Executor returns:
-"NEEDS_HELP: Task says modify config.ts line 12 but that line is a type import. Should I
-modify line 34 (the actual config object) instead?"
+REVIEW VERDICT: GAPS FOUND — 2 gaps — report: .../review-1.md
+Both gaps are [convention]: a comment that argues with a reviewer, a stale docstring.
 
-Lead answers in re-dispatch prompt:
-"Re-execute this task. Answer: yes, modify line 34 (the config object). The spec meant
-the config assignment, not the import.
-
-Task spec:
-<paste task spec>"
+Lead: "I changed files after the review, so I'll re-dispatch the reviewer to confirm."
 </code>
+<why_it_fails>
+- The second review reads the whole epic again to confirm two deleted lines. Of 31 rounds like this one, 22 came back approved, 7 found only convention gaps again, and 2 found a capability gap.
+- Some epics went round three times on wording and then stopped to ask the user "Ship it?".
+</why_it_fails>
+<correction>
+Cut the comment, fix the docstring, grep both sites, commit, record the fix in the epic's notes, write the gate-state with its marker, and open the MR.
+</correction>
 </example>
 
 <example>
-<scenario>Plan-level BLOCKED triggering escalation</scenario>
+<scenario>A hard stop in one lane of three</scenario>
 <code>
-Tasks bd-51, bd-52, bd-53 are all BLOCKED because the assumed API endpoint
-(/api/v2/tasks) does not exist — the API is still v1 with a different schema.
+Lane B: three tasks return BLOCKED. They all call /api/v2/tasks, and the live API is still v1
+with a different schema.
 
-Lead halts. Summarizes to user:
-- Status: implementing the task-sync migration; bd-48–50 landed cleanly (commits: a1b2c, d3e4f, g5h6i)
-- Failure: the live API is still v1, not v2 as assumed — bd-51–53 all block on this schema mismatch
-- Remaining tasks affected: bd-51, bd-52, bd-53
-- Recommendation: replan bd-51–bd-53 to use the v1 API schema.
-
-Waits for user response before proceeding.
+The lead persists lane B's gate-state, leaves its branch and worktree alone, and drafts the card:
+"The sync job was planned against version 2 of the tasks API. Production still runs version 1,
+where a task has one owner instead of a list. Example: a task shared by Grace and Henry comes
+back with Grace only. (A, recommended) build against version 1 now... (B) wait for version 2..."
+Lanes A and C carry on, finish, and open their MRs. Then the end page opens with B's card on it.
 </code>
 </example>
 
@@ -435,91 +305,58 @@ Waits for user response before proceeding.
 
 <critical_rules>
 
-1. **All tasks pre-planned** — Do not create tasks during execution (exception: gap-fix tasks after end-of-epic reviewer GAPS FOUND verdict).
-
-2. **No SRE per-task** — SRE batch review runs before execution begins. Never invoke SRE between tasks.
-
-3. **Parse the verdict line** — Executor returns DONE:, BLOCKED:, or NEEDS_HELP: as one line; a DONE may carry `RED:`/`FLAG:` report lines after it, which feed Stage 2 and never control flow. There are no multi-section status envelopes to parse.
-
-4. **Two-stage review on every DONE** — Stage 1 (lead epic-coherence check against the recorded base SHA — commit-landed check, then diff `<base-SHA>..HEAD`) and Stage 2 (code-reviewer outcome check at the spec's depth, with the executor's report lines and the lead's questions) are both mandatory on every DONE. Do not skip either stage. Class-split resolution changes only what happens to findings *after* Stage 2 returns — `[convention]` lead-fixes are a resolution path, never a substitute for running Stage 2.
-
-5. **Never redesign autonomously** — On plan-level failures, halt and escalate. Present options; the user decides. Never continue without user input after escalation.
-
-6. **Executor dispatch is blocking** — No team_name parameter. The Agent tool call blocks until the executor returns.
-
-7. **Task ID + task spec only in dispatch prompt** — No epic context, no adjacent task details, no cross-task learnings in the executor prompt. The task spec's Why section is the executor's only context.
-
-8. **Epic requirements are immutable** — Never water down a requirement. If an executor's changes violate an anti-pattern, reject in Stage 1 and re-dispatch.
+1. **Two-stage review on every DONE.** Neither stage is skipped. Fixing a convention finding yourself is what happens after Stage 2, never instead of it.
+2. **The end-of-epic reviewer runs on every lane**, and again after any round with a `[capability]` gap.
+3. **The lead never implements task work**, and never pastes a spec.
+4. **Requirements are immutable, and the plan is not yours to redesign.** Both are hard stops.
+5. **Tasks are planned up front.** The only ones created here fix a reviewer gap or a validation defect. SRE review never runs between tasks.
+6. **Nothing is dispatched in a main checkout**, and a lane never has two tasks in flight.
+7. **A finished lane opens its MR.** It does not wait for the user, for another lane, or for a validation that could not run.
 
 ## Common Rationalizations
 
-- "I'll skip Stage 2 since Stage 1 looked fine" → Both stages are mandatory. Dispatch the code-reviewer.
-- "I'll just clarify this one thing in the spec and continue" → If it's a plan-level issue, escalate. Don't patch forward.
-- "The end-of-epic reviewer is overkill for gap-fix tasks" → Dispatch the end-of-epic reviewer after all gaps are fixed. No exceptions.
-- "I can answer this NEEDS_HELP myself and keep going" → Answer it in the re-dispatch prompt. Do not implement it in the lead context.
-- "Every task passed two-stage review, the end-of-epic reviewer is redundant" → Per-task review sees one diff at a time. 7/7 epics had gaps only the end-of-epic reviewer caught. Dispatch it.
-- "I'll promote to opus since the Stage-2 code-reviewer raised a concern" → Not for `[convention]` concerns — those never reach an executor at all; the lead fixes them. Promotion is reserved for `[capability]` failures; don't spend the rung on a convention fix.
-- "This concern is borderline — I'll call it `[convention]` and save a dispatch" → If the fix touches behavior in any way, it is `[capability]`. Dispatch it. The carve-out exists to skip dispatches that buy nothing, not to skip review of real changes.
-- "This convention fix is growing, but I'm halfway through — I'll finish it here" → Stop. A convention fix that grows into behavior was misclassified. Retag it `[capability]`, note the retag, and dispatch it.
+- "Stage 1 looked fine, I'll skip Stage 2" → Both stages, every DONE.
+- "Every task passed review, so the end-of-epic reviewer is redundant" → Per-task review sees one diff at a time. Dispatch it.
+- "I can answer this NEEDS_HELP and just do it" → Answer in the re-dispatch.
+- "This concern is borderline, I'll call it `[convention]` and save a dispatch" → If the fix touches behavior, it is `[capability]`.
+- "This convention fix is growing, but I'm halfway through" → Stop, retag it, dispatch it.
+- "I'll promote it, the reviewer raised a concern" → Promotion is for `[capability]` failures only.
+- "The executor said it is waiting, so it died" → Of 37 such returns, 26 were followed by a real verdict. Wait for the timer.
+
+The rest are in `skills/common-patterns/common-rationalizations.md` (Run Shortcuts).
 
 </critical_rules>
 
 <verification_checklist>
 
-Before dispatching each task:
-- [ ] Task has a non-empty spec with no truncation/placeholder markers
-- [ ] Dependencies are met (blocking tasks completed first)
-- [ ] Base SHA recorded (`git rev-parse HEAD`) before dispatch
-- [ ] Current branch equals the working branch
+Before each dispatch:
+- [ ] The task has a complete spec, and its dependencies are closed
+- [ ] The worktree is on the lane's branch; base SHA recorded
+- [ ] The Heavy-Job Gate allows it
 
-After each DONE return:
-- [ ] Commit-landed check passed: DONE hash in history, `git status --porcelain` clean
-- [ ] Stage 1: lead read the diff (`<base-SHA>..HEAD`) against the recorded base SHA for epic coherence
-- [ ] Stage 2: code-reviewer dispatched (mandatory on every DONE) at the spec's depth, with the executor's report lines and a numbered question per FLAG, and its verdict resolved — PASS, or CONCERNS handled per the class split below
-- [ ] Any CONCERNS resolved by class — `[convention]` lines lead-fixed and verified, `[capability]` lines re-dispatched (never closed as-is); promotion applied only to `[capability]` failures
-- [ ] Convention lead-fixes recorded in bd notes with the commit hash (`Convention concerns lead-fixed: ...`)
-- [ ] No convention fix changed behavior — any that would have was retagged `[capability]` and dispatched
-- [ ] Stage-2 round cap respected (`pipeline-constants.md`): 2 capability fix→re-review rounds on a task without PASS → escalated (section 5), not a 3rd round
-- [ ] Any BLOCKED classified before re-dispatch; promotion applied only to capability-class failures
-- [ ] Task closed in bd by the lead on an authorized path — Stage 2 PASS, or, for a convention-only CONCERNS verdict, every concern line lead-fixed, verified, and recorded
-- [ ] Working branch verified before task closure
+After each DONE:
+- [ ] The hash is in history and the tree is clean
+- [ ] Stage 1 read the whole range; Stage 2 ran at the spec's depth with a question per FLAG
+- [ ] Every concern fixed and recorded, or re-dispatched; round cap respected
+- [ ] Task closed on one of the two allowed paths; ledger line written
 
-Before completion:
-- [ ] `bd list --parent <epic-id> --status open` returns 0
-- [ ] End-of-epic reviewer dispatched as blocking subagent with a report path; verdict parsed from its `REVIEW VERDICT:` line and gaps read from the file's verdict block (`report-file-contract.md`)
-- [ ] APPROVED → gate-state persisted, post-build Architecture Impact Check run (per `architecture-impact-check.md`), final status presented, then STOP — no automatic call to finish-branch
-- [ ] GAPS FOUND → `[convention]` gaps lead-fixed and recorded in the epic's bd notes, `[capability]` gaps turned into linked fix tasks and dispatched, end-of-epic reviewer dispatched again to confirm
-- [ ] Gap-round cap respected (`pipeline-constants.md`): 2 reviewer re-dispatches without APPROVED → escalated (section 5), not a 3rd round
-- [ ] Reviewer Suggestions (either verdict) persisted to the epic's bd notes as optional follow-ups and listed under Needs you as bring-in / ticket / drop decisions — no ticket filed by the lead
-- [ ] Working branch verified before gate-state persist and any final commits
+Before a lane's MR:
+- [ ] No open tasks; validation ran, or closed as `not run: <why>` with a default recorded
+- [ ] Reviewer verdict read from its file; every gap resolved by class; re-reviewed only if a round carried a `[capability]` gap
+- [ ] Gate-state with its marker persisted; Suggestions recorded; architecture check run
+
+Before the run ends:
+- [ ] Every lane's epic is closed with its MRs open, parked with a gate-state, kept local at the user's word, or waiting on a parked lane
+- [ ] The end page carries every call, default, parked question, and issue draft, and is open in front of the user
 
 </verification_checklist>
 
 <integration>
 
-**Calls:** agents/executor.md (blocking subagent, Sonnet unless promoted, per task) · agents/code-reviewer.md (per task; Sonnet at outcome depth, Opus at full) · agents/reviewer.md (blocking subagent, Opus, once at end)
+**Calls:** agents/executor.md (per task; Sonnet unless promoted) · agents/code-reviewer.md (per task; Opus at full depth) · agents/reviewer.md (per lane) · hyperpowers:ponder (post-build, when a model exists) · hyperpowers:finishing-a-development-branch (Option 2, per lane)
 
-**Called by:** User via /hyperpowers:execute-plan · after brainstorming produces the task tree
+**Called by:** hyperpowers:brainstorming Step 8 · the user, via /hyperpowers:execute-plan
 
-**Flow:** Startup → Establish branch → Pre-dispatch verification → Record base SHA → Dispatch executor (blocks) → Parse verdict line + report lines → Two-stage review → Next task → ... → End-of-epic reviewer gate → Architecture check → Present + STOP (manual validation) → user → /hyperpowers:finish-branch
-
-**bd command reference:** See [bd commands](../common-patterns/bd-commands.md)
-
-**When stuck:**
-- Executor timed out → Re-dispatch same task with prompt:
-  ```
-  Prior executor timed out. Check git log for progress. Continue from where it left off.
-
-  Task: <bd-task-id>
-
-  Task spec:
-  <paste task spec>
-
-  Working directory: <pwd>
-  Branch: <working branch>
-  ```
-- End-of-epic reviewer GAPS FOUND → Lead-fix the `[convention]` gaps, create gap-fix tasks for the `[capability]` gaps and dispatch executors, then re-dispatch the end-of-epic reviewer
-- End-of-epic reviewer APPROVED → Persist gate-state, run the post-build Architecture Impact Check, present, then STOP — never auto-call finish-branch
-- Escalation → Summarize, recommend, wait for user
+**bd command reference:** `skills/common-patterns/bd-commands.md`
 
 </integration>

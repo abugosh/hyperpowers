@@ -50,6 +50,8 @@ Parse the `/opt` argument:
 - No argument → the current branch (`git branch --show-current`) and its open MR/PR
 - Review text pasted into the session → the degradation floor; skip forge reads entirely and go to Step 2 with the pasted text as the sole source. Skipping the forge read also skips the only source of target state, so record it as `unknown` and carry that forward: with no target read there is nothing to push to or post on, and Step 7 hands the replies over as copy-paste. When the paste or the user names the MR/PR, read it through the normal path instead.
 
+- **Vetoes from a run's sign-off** (`skills/common-patterns/decision-protocol.md`, Applying it) → the MR named with them is the target, and each veto is one more item in the queue beside its threads: the default as it was recorded, and what the user wants instead. It is the user's decision, not a claim to test: its record's thread reads `sign-off`, it exits Step 3 confirmed with the sign-off as evidence, its disposition is FIX NOW whatever it costs, and it gets no reply.
+
 Anything else the user says with the invocation, or types while the run is working, that narrows what goes out — `report only`, `no push`, `no replies`, in whatever words — is recorded here and applied at Step 7. Narrowing only removes.
 
 Run the Detection idiom from `skills/common-patterns/forge-detection.md` and state which rung of its Degradation ladder is in force. Then two reads, both taken from that file and never restated here: its Read command for the target itself, which carries the target's metadata, state and author; and its Review state commands for the threads with their resolution state — GitLab folds resolution per note from `discussions --paginate`, GitHub reads `reviewThreads` through GraphQL.
@@ -60,7 +62,7 @@ Run the Detection idiom from `skills/common-patterns/forge-detection.md` and sta
 
 Three queue states this step must handle before anything else runs:
 
-- **Nothing to triage.** Every thread is resolved, or the target carries no review activity at all. Report that in at most three sentences — target, rung, thread counts — and end the run. No normalization, no escalation, no questions: a run with an empty queue fires nothing.
+- **Nothing to triage.** Every thread is resolved, or the target carries no review activity at all, and no veto came in. Report that in at most three sentences — target, rung, thread counts — and end the run. No normalization, no escalation, no questions: a run with an empty queue fires nothing.
 - **Awaiting-reviewer threads.** An unresolved thread whose latest comment is ours, with no reviewer activity after it, is awaiting-reviewer, not new work. It stays out of the queue and appears in Step 7's report as pending. A thread re-enters the queue only when a reviewer has commented after that last reply of ours — that new comment is the finding, not the whole thread again.
 
   **"Ours" is a login match, not a memory.** A fresh session remembers no prior run, so identity comes from the reads this step already made: the target's own author login — `/opt` runs on your own MR/PR, so its author is you — matched against the author each thread comment carries. Both operands come from the target read and the Review state reads already run above; the field names differ per forge and `skills/common-patterns/forge-detection.md` (Author fields) gives them. Step 7 posts every reply into its source thread rather than as a new top-level comment, so this loop's own replies are among the comments this check reads. That comparison is what makes a second `/opt` run on the same target idempotent, and it holds for replies posted by hand as well as by this loop. When the reads cannot establish that login, say so and treat every unresolved thread as work: a duplicated reply is recoverable, a dropped finding is not.
@@ -154,7 +156,7 @@ A scope decision has three options: bring it in (FIX NOW), defer it to a ticket 
 
 **Asking.** A run with no asked rows prints nothing here and goes straight to Step 6; the table reaches the architect in Step 7's report. Otherwise print the table, then ask the asked rows via AskUserQuestion, following `skills/common-patterns/question-format.md` for form and timeouts: one question per row, in as few forms as its cap allows, each question carrying the finding and its evidence so it can be answered without the table.
 
-**On timeout.** An expired question box is not an answer. Re-ask in durable prose and HOLD, emitting a Gate-State Block per `skills/common-patterns/loop-interfaces.md`. When a bd epic is identifiable for the branch, persist that block to its notes (`bd update <epic-id> --notes`) even though the epic is closed — a closed epic is still the branch's durable home, and a fresh session reconstructs the gate from bd alone. When no epic is identifiable, the block lives in the session transcript only; say so explicitly in the re-ask, so the architect knows the state is not recoverable from bd.
+**On timeout.** An expired question box is not an answer. Re-ask in durable prose and HOLD, emitting a Gate-State Block per `skills/common-patterns/loop-interfaces.md`. When a bd epic is identifiable for the branch, persist that block to its notes (`bd update <epic-id> --append-notes`) even though the epic is closed — a closed epic is still the branch's durable home, and a fresh session reconstructs the gate from bd alone. When no epic is identifiable, the block lives in the session transcript only; say so explicitly in the re-ask, so the architect knows the state is not recoverable from bd.
 
 ## Step 6: Execute (Tiered)
 
@@ -298,6 +300,7 @@ Before the run ends:
 
 **This skill is called by:**
 - User, via `/hyperpowers:opt`
+- The lead of a run, with the vetoes a sign-off page returned on an open MR
 - `hyperpowers:using-hyper`'s routing table, when review feedback arrives on the user's own MR/PR
 - `hyperpowers:finishing-a-development-branch` — the worktree it keeps after creating an MR is where this loop works when feedback arrives
 

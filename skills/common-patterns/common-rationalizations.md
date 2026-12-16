@@ -79,6 +79,19 @@ These rationalizations appear across multiple contexts. When you catch yourself 
 | "The file write failed, returning inline is the fallback" | There is no fallback. Fix the write, then return the one line. |
 | "I'll tell the reviewer I've accepted this as forced, or that the suite is already green" | A reviewer's dispatch carries questions, never the lead's verdict (executing-plans, Stage 2). A verdict in the prompt anchors the review toward PASS. |
 
+## Run Shortcuts
+
+| Excuse | Reality |
+|--------|---------|
+| "I fixed the comments after the review, so it needs another review" | After 31 rounds that found only `[convention]` gaps, the second review approved 22, found only `[convention]` gaps again in 7, and a `[capability]` gap in 2. Verify the fix and move on (`pipeline-constants.md`, Round Caps). |
+| "The branch is built and approved; the user will say when to open the MR" | 33 of 66 open epics in one repo were approved and never closed, some for months. The user calls it "inventory on a shelf rotting". Open the MR (`executing-plans`, Lane Completion). |
+| "Validation couldn't run, so I'll hold the MR" or "I'll mention it in the description" | Held work rots, and two MRs that said "Walk pending" in prose were merged unwalked. Open the MR with an unresolved thread (`finishing-a-development-branch`, Option 2). |
+| "I should check this choice with the user before going on" | Build sessions spent 294 hours blocked on question boxes in two weeks. After the harvest, take the option you would recommend, number it, and go on (`decision-protocol.md`, Defaults). |
+| "I'll sum up the calls and defaults in a closing report" | The user on those reports: "kinda squishy, I'll end up asking a few times and not doing a good review". Every call is a card with a disposition (`decision-protocol.md`, Sign-off). |
+| "The question is clear, I don't need an example" | It is clear to whoever wrote it. The replies were "Give me an example so I understand" and "Not sure what this means". Use the card (`question-format.md`). |
+| "The executor ended its turn without a verdict, so re-dispatch it" | 26 of 37 such returns were followed by a real verdict. `RUNNING:` means wait for the timer (`run-contract.md`, Waiting on an executor). |
+| "Cap the executors to keep the host healthy" | 53% of 1,019 dispatches ran alone and only 7 ran more than four wide; what failed was heavy commands across sessions. Gate those (`pipeline-constants.md`, Heavy-Job Gate). |
+
 ## Quality Shortcuts
 
 | Excuse | Reality |

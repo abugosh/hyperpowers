@@ -106,6 +106,7 @@ After reviewing each task individually, run these systemic checks:
 - Do the tasks collectively cover every success criterion in the epic?
 - List each epic success criterion and map it to at least one task
 - Flag any criterion with no corresponding task
+- Flag an epic whose change a user or caller can observe and that has no validation task (`skills/common-patterns/spec-templates.md`, Validation kind)
 
 ### Batch Mode Output Format
 This is the format of the report FILE (per the Report File Contract above), not of the final message. After per-task reviews, append a cross-task section:

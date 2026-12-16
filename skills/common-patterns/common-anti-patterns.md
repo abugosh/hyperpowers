@@ -129,6 +129,27 @@ Anti-patterns that apply across multiple skills. Reference this to avoid duplica
 ❌ Don't accept a multi-section report in a subagent's final message
    Reports travel by file; the return is one line (report-file-contract.md)
 
+❌ Don't ask a question without its setting and a concrete example
+   The user does not have the author's context (question-format.md, The Card)
+   - The user's replies: "Explain that One Date decision, I'm not sure if I
+     follow, give a couple examples", "Not sure what this means"
+   - No internal ids: name the thing by what it does
+
+❌ Don't hold a finished lane for the user
+   Approved work goes up as an MR and its epic closes (executing-plans, Lane
+   Completion)
+   - What could not be validated is an unresolved thread on the MR, never a
+     sentence in its description
+
+❌ Don't write a path into an installed plugin in a brief, skill, or agent
+   Planner briefs pinned 3.50.0, 3.50.1, and 3.51.0, and each was stranded by
+   the next bump. Name the skill and load it with the Skill tool
+   (run-contract.md, Planner brief)
+
+❌ Don't keep a run's reports or worktrees in a scratchpad or /tmp
+   A crash on 2026-12-15 cleared both; the run directories survived
+   (run-contract.md, The run directory)
+
 ❌ Don't file a follow-up ticket as the exit for real-but-awkward work
    Tickets are the operator's call (loop-interfaces.md, Opt disposition)
    - Price the work: files, tests, size, the scope line it crosses
@@ -158,6 +179,10 @@ Anti-patterns that apply across multiple skills. Reference this to avoid duplica
    - A hold names a reason the review found; "nobody is watching" is not one
    - What only the user can grant goes to the author as a question, never
      granted for them
+
+❌ Don't re-review a round that found only convention gaps
+   The lead's verified fix closes it (pipeline-constants.md, Round Caps)
+   - Some epics went three rounds on comment wording and then stopped to ask
 
 ❌ Don't require a fix on a re-review for anything below Critical
    Each required fix resets the approval and buys another full review of new

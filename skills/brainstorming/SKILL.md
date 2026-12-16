@@ -4,7 +4,7 @@ description: Use when creating or developing anything, before writing code - ref
 ---
 
 <skill_overview>
-Turn rough ideas into validated designs stored as bd epics with immutable requirements, and create the complete, verified task tree; executing-plans runs it.
+Turn rough ideas into validated designs stored as bd epics with immutable requirements, and create the complete, verified task tree; executing-plans runs it. Steps 1-4 are the harvest, held with the user and closed by a sign-off page; Steps 5-8 ask nothing, and their choices are recorded defaults (`skills/common-patterns/decision-protocol.md`).
 </skill_overview>
 
 <rigidity_level>
@@ -14,14 +14,14 @@ HIGH FREEDOM - The 8-step order is fixed, but Socratic questioning within steps 
 <quick_reference>
 | Step | Action | Deliverable |
 |------|--------|-------------|
-| 1 | Detect entry (doc/idea/resume); investigate first; evidence-grounded questions (AskUserQuestion); evaluate sizing gate | Understanding grounded in findings; escalation offer if gate fires |
+| 1 | Detect entry (doc/idea/existing epic/resume); investigate first; evidence-grounded questions (AskUserQuestion); evaluate sizing gate | Understanding grounded in findings; escalation offer if gate fires |
 | 2 | Research codebase and external patterns; propose 2-3 approaches; smallest delta that meets the requirements | Recommended option with trade-offs documented |
 | 3 | Present design in sections (200-300 words each); friction detection | Validated architecture; /intuition offered if friction detected |
-| 4 | Architecture Impact Check (5 structural questions) | Impact recorded in epic; /intuition offered if any YES |
-| 5 | Create bd epic with IMMUTABLE requirements | Epic with 8 top-level sections (incl. Provenance) and anti-patterns |
-| 6 | Re-check sizing gate if scope grew; decomposition strategy approval; create complete task tree | All tasks planned upfront with simple/medium classification (spec depth) |
-| 7 | Dispatch fresh subagent for SRE batch review of full task tree | Refined task tree ready for handoff; non-APPROVE verdicts loop (cap 2 re-reviews) or escalate |
-| 8 | Present task summary, then hand off to executing-plans | Human reviews task list; lead orchestrates executor subagents on Sonnet (promotable via Executor: opus) |
+| 4 | Architecture Impact Check (5 structural questions); close the harvest | Impact recorded in epic; /intuition offered if any YES; run directory, signed harvest page, worktrees |
+| 5 | Create bd epic with IMMUTABLE requirements, or fill in the existing one | Epic with 8 top-level sections (incl. Provenance) and anti-patterns |
+| 6 | Re-check sizing gate if scope grew; record the decomposition; create complete task tree | All tasks planned upfront with simple/medium classification (spec depth), a validation task when the change can be observed |
+| 7 | Dispatch fresh subagent for SRE batch review of full task tree | Refined task tree ready for handoff; non-APPROVE verdicts loop to the cap (`pipeline-constants.md`) or park the lane |
+| 8 | Record the plan and start executing-plans | The run moves on with no question |
 </quick_reference>
 
 <when_to_use>
@@ -32,12 +32,14 @@ HIGH FREEDOM - The 8-step order is fixed, but Socratic questioning within steps 
 - Need to explore approaches before committing
 - Requirements exist but architecture unclear
 - /intuition Resolution Protocol routes here with a tension as context
+- A leaf epic from preordain, or several, needs designing and planning
+- You are a planner with a brief: run Steps 5-7 only (`skills/common-patterns/run-contract.md`, Planner brief)
 
 **Don't use for:**
 - Executing existing plans (use hyperpowers:executing-plans)
 - Fixing bugs (use hyperpowers:fixing-bugs)
 - Standalone refactoring (use hyperpowers:refactoring-safely) — a refactor that exists to make this epic's feature change small is a prep-refactor task inside the epic (Step 6b)
-- Requirements already crystal clear and epic exists
+- An epic that already has its complete task tree (use hyperpowers:executing-plans)
 </when_to_use>
 
 <the_process>
@@ -52,6 +54,8 @@ HIGH FREEDOM - The 8-step order is fixed, but Socratic questioning within steps 
 - The user provided an upstream plan document (a path into a planning-repo checkout, or a pasted slice) → run **Ingestion** below, then question only what it leaves open.
 - No document → **idea-first** entry, fully supported: proceed directly to investigation and questioning. Nothing ever asks for a doc that doesn't exist.
 - The user named a forge issue (`#N` or a URL) → read it (`skills/common-patterns/forge-detection.md`, Issues); its title and body are the ask, and the epic's Provenance cites it on the Issue line. An epic needs no issue — nothing asks for one that doesn't exist.
+- The user named one or more existing epics with no task tree (preordain's leaf epics) → each is a lane. Read its design: Requirements and Settled Decisions are binding and never re-asked; the harvest covers its Open for Design items. Step 5 fills that epic in.
+- Several ideas or issues at once → one harvest covers them all, one lane each.
 - Resuming an epic whose design carries a Provenance section → verify the cited planning-repo file's current state first; if it changed since the recorded SHA, surface a provenance drift flag (signal policy: `skills/common-patterns/loop-interfaces.md`) before continuing. On any resume, also read the epic's bd notes for the latest GATE STATE block and pick up from the state it records.
 
 **Ingestion (document provided):**
@@ -59,7 +63,7 @@ Read the document. Extract what binds this work — using the slice sections in 
 
 **Investigate before questioning.** When the topic touches the codebase, dispatch research agents FIRST — before the first question — and share what you find. Bring information, offer an opinion, then ask: evidence-grounded questions ("passport-config.ts already handles sessions — extend it, or is this an excuse to go stateless?") reveal the hidden constraints that generic questions miss. Do not open with an interrogation.
 
-**Questioning:** follow `skills/common-patterns/question-format.md` (AskUserQuestion-native; at most 4 per round; recommended option first with evidence; one critical/blocking question at a time; expired box is not an answer — re-ask in durable prose and hold at the gate).
+**Questioning:** follow `skills/common-patterns/question-format.md`: every question is a card (setting, example, options with their cost, recommendation), and an expired box is not an answer.
 
 **As each question is answered, record in "Key Decisions Made":**
 - Question asked
@@ -99,9 +103,11 @@ Research dispatches inherit the session model — this is design-tier investigat
 
 **Once approach is chosen, present design in 200-300 word sections:**
 - Ask after each section: "Does this look right so far?"
-- Cover in order: architecture, components, data flow, error handling, testing
+- Cover in order: architecture, components, data flow, error handling, testing, validation
 - Show research findings inline (e.g., "auth/passport-config.ts already does X")
 - Be ready to go back and clarify any section
+
+**The validation plan.** When a user or a caller will be able to observe the change, propose how an agent will exercise it the way they reach it: the method (a browser walk, requests against a running stack), the persona and data, and what the environment needs, including anything the user must leave ready, such as a connected browser. Check now what is ready. It goes on the harvest page as a card, and Step 6c turns the answer into a task (`skills/common-patterns/spec-templates.md`, Validation kind).
 
 **Design-time friction detection.** If the architect expresses structural friction during design — uncertainty about where responsibility belongs, coupling concerns, "feels off" comments, difficulty deciding between two component boundaries, mention of a "shim" or pattern contradiction — offer /intuition explicitly. Do NOT auto-redirect; the architect decides.
 
@@ -117,11 +123,25 @@ Suggested phrasing: *"This sounds like structural friction. /intuition can exami
 
 After the design is validated, run the Architecture Impact Check against the designed solution. The 5 questions, recording rule, and routing live in `skills/common-patterns/architecture-impact-check.md` — do not restate them. Record YES/NO for each in the epic's Architecture Impact section (Step 5 template); if 1+ YES, offer /intuition per that file's routing.
 
+### Close the Harvest
+
+1. Create the run directory, or open the one this run already has, and write `PLAN.md`: the lanes, the calls and their answers, the defaults so far (`skills/common-patterns/run-contract.md`).
+2. Build and open the harvest sign-off page, and wait for the block the user pastes back (`skills/common-patterns/decision-protocol.md`, Sign-off). It says what signing starts. Calls already answered in this conversation are listed as settled, not asked again.
+3. Apply the sign-off, create the worktrees, and fill in the lane table.
+
+**This is the last question until the run ends.** With several lanes, write each lane's brief and dispatch a planner for Steps 5-7 per lane that waits on no other; with one, carry on here. Copy each planner's defaults into `PLAN.md`, and start a planned lane (Step 8) without waiting for the others.
+
+When the deliverables are prose for agents (Step 6b, Prose artifacts) there is no run: skip this section, and present the design in the conversation.
+
 ---
 
 ## Step 5 — Creating the bd Epic
 
-After design is validated and Architecture Impact Check recorded, create the epic as an immutable contract.
+After the harvest is signed, create the epic as an immutable contract.
+
+**When the lane already has an epic,** fill it in instead of creating one: `bd update <epic-id> --design` with the full template below. Its Requirements carry over word for word, its Settled Decisions go under Key Decisions Made, and its Boundaries under Scope Boundaries; the harvest's answers add to them.
+
+When there is a run, record it: `bd update <epic-id> --append-notes "Run: <run directory>"`.
 
 **Anti-patterns section is required.** It prevents watering down requirements when blockers occur. Always include reasoning.
 
@@ -278,30 +298,29 @@ EOF
 
 The sizing gate was already evaluated at Step 1 exit (thresholds in `skills/common-patterns/pipeline-constants.md`). Re-run it now only if scope grew past that Step 1 estimate during design (Steps 2-5) — e.g., research or design surfaced additional components or tasks. If scope did not grow, proceed directly to 6b.
 
-If a re-check fires, offer escalation to preordain using the same phrasing as Step 1. This is a gate the user can override — not a hard block. If the user says "proceed anyway," create the task tree and note in the epic that the sizing gate was triggered but overridden.
+If a re-check fires, continue with the larger tree and record that as a default, with what grew. The end page carries it as a card.
 
 ---
 
-### 6b — Decomposition Strategy Proposal
+### 6b — Decomposition Strategy
 
-Before creating any tasks, present a decomposition strategy to the human for approval. Use AskUserQuestion to present:
+Before creating any task, decide the split and record it as a default (`skills/common-patterns/decision-protocol.md`):
 
-- How many simple vs medium tasks you plan to create
+- How many simple and medium tasks
 - The split rationale (e.g., "grouped by file group: X tasks for config files, Y tasks for core logic")
-- Explicit justification for any medium tasks — what judgment or design decision makes each one irreducibly complex?
-- Ask: "Does this breakdown look right, or would you like to adjust the grouping or classification?"
+- For each medium task, the judgment or design decision that makes it irreducibly complex
 
 **Classification determines spec depth.** All executors run on Sonnet regardless of classification. Classification sets spec depth, not model — promotion to Opus happens only via the `Executor: opus` flag (`skills/common-patterns/pipeline-constants.md`). Simple tasks need only Goal, Why, Changes, and Verification — the spec is concise because the work is mechanical. Medium tasks require fuller specs with Context, Implementation steps, Tests, and Boundaries — the spec is detailed because the executor must make judgment calls.
 
 For refactor epics: define the pattern during planning so each executor task is a mechanical application of that pattern (simple spec). For new features: extract design judgment into the spec (medium spec) so execution becomes deliberate.
 
-**Prep-refactor tasks.** When Step 2 found that the chosen approach is small only once the current structure changes, propose that change as its own task ahead of the feature task, carrying the prep-refactor kind (`skills/common-patterns/spec-templates.md`, Prep-refactor kind).
+**Prep-refactor tasks.** When Step 2 found that the chosen approach is small only once the current structure changes, make that change its own task ahead of the feature task, carrying the prep-refactor kind (`skills/common-patterns/spec-templates.md`, Prep-refactor kind).
 
 **Prose artifacts.** When the epic's deliverables are skills, agent prompts, or common patterns, the build is author-editor per `hyperpowers:writing-skills`: no task tree is created beyond the epic design, Steps 7 and 8 do not run, and the epic's bd notes record that choice as a BUILD MODEL block.
 
 **Hard ceiling: see `skills/common-patterns/pipeline-constants.md`. No exceptions.** Tasks estimated over the ceiling must be split.
 
-Do not create any tasks until the human approves the strategy. When pausing at this gate, emit the gate-state block — including any accumulated plan-impact notices — and persist it to the epic's bd notes (format: `skills/common-patterns/loop-interfaces.md`) — the approval must be answerable in durable prose whenever the user returns.
+**Validation task.** An epic whose change a user or caller can observe ends with one, blocked in bd by every other task and carrying the plan signed at the harvest (`skills/common-patterns/spec-templates.md`, Validation kind).
 
 ---
 
@@ -309,7 +328,7 @@ Do not create any tasks until the human approves the strategy. When pausing at t
 
 Create ALL tasks for the epic upfront — the handoff contract this step must satisfy is defined in `skills/common-patterns/pipeline-constants.md` (Complete Task Tree). Every task must be classified as **simple** or **medium** (time bands defined in the same file) and linked to the epic.
 
-**Pre-create verification (MANDATORY):** Before any task is created in bd, verify every file, section, and symbol its spec references against the actual codebase — for each drafted task:
+**Pre-create verification (MANDATORY):** Before any task is created in bd, verify every file, section, and symbol its spec references against the code at the lane's worktree — for each drafted task:
 
 - **Broad structure questions** (does a pattern already exist, what's the shape of a directory, is a dependency present) → dispatch `hyperpowers:codebase-investigator`. Report findings as:
   - ✓ Confirmed assumptions → use in the spec as drafted
@@ -360,9 +379,9 @@ Agent tool:
   prompt: |
     Load the skill hyperpowers:sre-task-refinement with the Skill tool and
     run its BATCH MODE against epic <epic-id>.
-    Inputs: bd show <epic-id>, then bd show each child task.
-    Write your full report to: <absolute path in the lead's session
-    scratchpad, e.g. <scratchpad>/sre-batch-<epic-id>.md>.
+    Inputs: bd show <epic-id>, then bd show each child task, with --json.
+    Verify references at: <the lane's worktrees>
+    Write your full report to: <run directory>/reviews/<epic-id>/sre-<round>.md
     Spec edits follow the skill's Authority rule.
     Return exactly the one-line verdict per the Report File Contract in
     skills/sre-task-refinement/SKILL.md:
@@ -380,54 +399,30 @@ The full task tree review catches systemic gaps (e.g., missing error handling ac
 The dispatch above returns the one-line `SRE VERDICT:` template (`skills/sre-task-refinement/SKILL.md`). Parse the verdict word from that line, then read the full report — cross-task analysis, epic-coverage table, recommendations — from the report file at the path the line names. Never invent new verdict words:
 
 - **APPROVE** → proceed to Step 8.
-- **NEEDS REVISION** → run the revision loop below, then re-dispatch a fresh SRE batch review using the same dispatch block above. Cap: after 2 re-review rounds (3 SRE runs total) without APPROVE, stop, persist a gate-state (format: `skills/common-patterns/loop-interfaces.md`) to the epic's bd notes, and escalate to the user via AskUserQuestion with the latest report file.
-- **REJECT** → no loop: halt, persist a gate-state, and present the report file's critical problems to the user; redesign returns to Step 6b or earlier as the user directs.
-- **Non-compliant return** → the final message lacks a parseable `SRE VERDICT:` line, OR the report file is missing or lacks `### Batch Verdict`, OR the chat line's verdict word contradicts the report file's `### Batch Verdict` → re-dispatch ONCE (fresh subagent, same dispatch block, same path — the reviewer resumes from the tasks already in the file, per `skills/common-patterns/report-file-contract.md`). On a second non-compliant return: persist a gate-state to the epic's bd notes and escalate to the user via AskUserQuestion, attaching whatever partial report exists. This counter is separate from the NEEDS-REVISION cap above — one tracks channel failure (no usable return at all), the other tracks plan quality (the plan itself needs work); a non-compliant return never counts against the NEEDS-REVISION cap.
+- **NEEDS REVISION** → run the revision loop below, then re-dispatch a fresh SRE batch review using the same dispatch block above. The cap on re-reviews is in `skills/common-patterns/pipeline-constants.md` (Round Caps); needing a round beyond it is a hard stop (`skills/common-patterns/decision-protocol.md`).
+- **REJECT** → no loop: a plan-level failure, so a hard stop. The card carries the report's critical problems; redesign returns to Step 6b or earlier as the user directs.
+- **Non-compliant return** → the final message lacks a parseable `SRE VERDICT:` line, OR the report file is missing or lacks `### Batch Verdict`, OR the chat line's verdict word contradicts the report file's `### Batch Verdict` → re-dispatch ONCE (fresh subagent, same dispatch block, same path — the reviewer resumes from the tasks already in the file, per `skills/common-patterns/report-file-contract.md`). On a second non-compliant return: park the lane, with whatever partial report exists named in its gate-state. This counter is separate from the NEEDS-REVISION cap above — one tracks channel failure (no usable return at all), the other tracks plan quality (the plan itself needs work); a non-compliant return never counts against the NEEDS-REVISION cap.
 
 **Revision loop (NEEDS REVISION):**
 
 1. Spec strengthening and trimming are already applied — the SRE reviewer updates specs directly via `bd update` (its Authority rule, `skills/sre-task-refinement/SKILL.md`). Do not re-apply.
-2. For each structural recommendation in the report file (add a task, split a task, reorder dependencies, promote a task via the `Executor: opus` flag, or mark it `Review: full`): either apply it with plain bd commands (`bd create` + `bd dep add` for tree changes; `bd update` adding the `Executor: opus` or `Review: full` line to the task's spec — SRE batch review is a named recommendation source for both flags in `skills/common-patterns/pipeline-constants.md`; Step 6c's pre-create verification applies to any new task), or explicitly decline it with a recorded reason in the epic's bd notes (it surfaces in the next gate-state's Decided section).
+2. For each structural recommendation in the report file (add a task, split a task, reorder dependencies, promote a task via the `Executor: opus` flag, or mark it `Review: full`): either apply it with plain bd commands (`bd create` + `bd dep add` for tree changes; `bd update` adding the `Executor: opus` or `Review: full` line to the task's spec — SRE batch review is a named recommendation source for both flags in `skills/common-patterns/pipeline-constants.md`; Step 6c's pre-create verification applies to any new task), or explicitly decline it with a recorded reason in the epic's bd notes, as a default.
 3. Re-dispatch the SRE batch review as a fresh subagent. The lead never marks the tree approved itself — only a fresh SRE run can return APPROVE.
 
 ---
 
-## Step 8 — Task Summary and Handoff to Executing-Plans
+## Step 8 — Start Execution
 
-After SRE refinement is approved, present a one-liner summary of every task for the human to review before execution begins:
+A planner stops here and returns its lines (`skills/common-patterns/run-contract.md`, Planner brief).
 
-```
-Task summary for [epic-id]:
-
-  [N]. [bd-task-id] [simple|medium] — [one-line description of what this task does]
-  [N]. [bd-task-id] [simple|medium] — [one-line description of what this task does]
-  ...
-
-[X] simple tasks, [Y] medium tasks
-
-Ready to hand off to executing-plans?
-```
-
-Wait for human confirmation before proceeding. Persist this gate to the epic's bd notes as a gate-state block — including any accumulated plan-impact notices — (format: `skills/common-patterns/loop-interfaces.md`) so a fresh session can pick up the handoff.
-
-After confirmation, present the handoff:
+The session holding the run records the tree in `PLAN.md`, one line per task:
 
 ```
-"Epic [bd-N] is ready with immutable requirements and success criteria.
-Full task tree has been batch-reviewed by SRE and is ready to execute.
-
-The executing-plans skill will:
-1. Read the full upfront task list from bd
-2. Dispatch a fresh executor subagent per task on Sonnet (or Opus where the spec carries Executor: opus)
-3. The executor reads the self-contained task spec, implements, commits, and returns
-   a one-liner status (DONE, BLOCKED, or NEEDS_HELP)
-4. After each task: lead runs a two-stage review (Stage 1: lead epic-coherence check; Stage 2: code-reviewer outcome check answering the lead's questions, full code-quality review on pattern-setting tasks),
-   then dispatches fresh executor for next task
-5. When all tasks complete, a reviewer agent verifies the assembled whole against the epic spec
-
-This approach prevents context exhaustion (small bounded tasks) while keeping full scope
-visible upfront — all tasks are planned before execution begins."
+[epic-id] — [X] simple, [Y] medium
+  [bd-task-id] [simple|medium] — [what this task does]
 ```
+
+and persists a gate-state to the epic's notes, with the defaults on its Decided line and any accumulated plan-impact notices (`skills/common-patterns/loop-interfaces.md`). Then load `hyperpowers:executing-plans` with the Skill tool for the lanes that are planned.
 
 </the_process>
 
@@ -453,7 +448,7 @@ Worked examples (skipped-research, upfront-task-tree, missing-anti-patterns) liv
 3. **Propose 2-3 approaches with trade-offs** → Don't jump to a single solution
 4. **Epic requirements IMMUTABLE** → Tasks adapt, requirements don't
 5. **Include anti-patterns section with reasoning** → Prevents watering down requirements when blockers occur
-6. **Propose decomposition strategy before creating tasks** → Present simple/medium split with justifications for medium tasks; get human approval before any bd create
+6. **Ask at the harvest, not after it** → Everything only the user can decide, the validation plan included, is settled by the signed harvest page; from Step 5 on, choices are recorded defaults
 7. **Run SRE batch review before handoff, as a fresh subagent** → Reviews full task tree once from a context that did not author it; catches systemic gaps and weak criteria
 8. **Offer /intuition when design-time friction detected** → Architect-decides routing, not a gate
 9. **Architecture Impact Check required before epic finalization** → 5 questions, record result in epic, offer /intuition if any YES
@@ -464,7 +459,7 @@ Worked examples (skipped-research, upfront-task-tree, missing-anti-patterns) liv
 - "Requirements obvious, don't need questions" — Questions reveal hidden complexity
 - "I know this pattern, don't need research" — Research might show a better way or a conflict
 - "Scope is small, sizing gate doesn't apply" — Check task count and components anyway; gate is cheap
-- "I can skip the decomposition strategy proposal" — Human approval before bd create is the rule; surprises during execution are expensive
+- "I'll check the task breakdown with the user before creating it" — The harvest was the last question. Record the split as a default; the sign-off is where it can be vetoed
 - "Anti-patterns section is overkill" — Prevents rationalization under pressure
 - "Epic can evolve" — Requirements are a contract; tasks evolve, requirements don't
 - "Batch SRE review is overkill for a small plan" — Full-tree review catches systemic gaps a per-task pass misses
@@ -480,16 +475,17 @@ Before handing off to executing-plans:
 - [ ] Architecture Impact Check done (Step 4); /intuition offered if 1+ YES or friction detected
 - [ ] bd epic has all 8 sections (incl. Provenance); Design Rationale has 6 subsections and Problem carries an Origin line; every empty subsection has "None because [reason]"
 - [ ] Anti-patterns include reasoning ("NO X (reason: Y)")
-- [ ] Sizing gate checked; decomposition strategy proposed and approved by human; all tasks classified (simple/medium for spec depth) and linked to epic
+- [ ] Harvest page signed and applied; run directory, `PLAN.md`, and worktrees in place
+- [ ] Sizing gate checked; decomposition recorded as a default; a validation task exists when the change can be observed; all tasks classified (simple/medium for spec depth) and linked to epic
 - [ ] Every task spec reference verified against the codebase before creation
-- [ ] Batch SRE review dispatched as fresh subagent against full task tree; refinements applied; verdict handled per Step 7's batch-verdict protocol (looped to APPROVE, or capped and escalated)
-- [ ] Announced handoff to executing-plans
+- [ ] Batch SRE review dispatched as fresh subagent against full task tree; refinements applied; verdict handled per Step 7's batch-verdict protocol (looped to APPROVE, or the lane parked)
+- [ ] Tree recorded in `PLAN.md`; executing-plans started, or planner lines returned
 
-**Can't check all boxes?** Return to the process and complete the missing steps.
+**Can't check all boxes?** Return to the process and complete the missing steps. A planner checks only what Steps 5-7 cover.
 </verification_checklist>
 
 <integration>
-**Calls:** codebase-investigator, internet-researcher (Step 2); sre-task-refinement (Step 7); executing-plans (Step 8).
+**Calls:** codebase-investigator, internet-researcher (Step 2); general-purpose planners (end of Step 4, several lanes); sre-task-refinement (Step 7); executing-plans (Step 8).
 
 **Bidirectional with /intuition:**
 - brainstorm → /intuition: design-time friction (Step 3) or Impact Check 1+ YES (Step 4)

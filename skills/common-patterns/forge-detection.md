@@ -226,7 +226,8 @@ or a non-zero exit means identity is unknown, not "not the author" (C11).
 
 When a write goes out is the consumer skill's rule, not this file's: opt
 delivers what its disposition table produced (`skills/opt/SKILL.md`,
-Step 7), peek on its own election (`skills/peek/SKILL.md`, Step 6).
+Step 7), peek on its own election (`skills/peek/SKILL.md`, Step 6), and
+finishing-a-development-branch what its MR path names.
 
 Two shapes, and they are not interchangeable. A **new top-level comment**
 opens its own conversation on the MR/PR — right for a standalone statement
@@ -251,6 +252,30 @@ glab mr note <iid> -m "<text>"
 # standing comment is intended — never for a series of distinct replies.
 gh pr comment <target> --body "<text>" --edit-last --create-if-none
 ```
+
+### New open thread
+
+A thread that stays unresolved until someone resolves it, so a project that
+requires resolved threads cannot merge past it. GitHub has no such thread on
+the conversation: it has to sit on a file the PR changes.
+
+```bash
+# GitLab: a comment is a resolvable thread unless --resolvable=false is passed.
+glab mr note create <iid> -m "<text>"
+
+# GitHub: a file-level review comment. <path> is a file in the PR's diff.
+gh api "repos/{owner}/{repo}/pulls/<number>/comments" \
+  -f body="<text>" -f commit_id="<head sha>" -f path="<path>" -f subject_type=file
+```
+
+### Images in a description
+
+```bash
+# GitLab: prints JSON whose `markdown` field is pasted into the description.
+glab api projects/:id/uploads --form "file=@<absolute path>" | jq -r .markdown
+```
+
+GitHub has no API for this: describe what the image shows.
 
 ### Thread reply
 
@@ -418,6 +443,7 @@ names what one live run would settle.
 | C17 | `gh issue create --title --body` and `gh issue view --json` are doc- and source-verified (create.go requires both flags off a TTY and prints only the URL) but not run; whether a token scoped to one org changes the printed URL shape is unconfirmed | Take the number from the last path segment of the last stdout line that starts with `http`; on anything else report the output verbatim and treat the issue as not filed. Settled by: one create on a test repo, captured with stdout redirected |
 | C18 | `glab issue create -t -d` printing the URL alone when stdout is not a TTY is source-verified (`issueutils.DisplayIssue`, `iostreams/logger.go`) but not run; a TTY prints `#<iid> <title> (<age>)` on the line above the URL | Same fallback as C17: last stdout line starting with `http`. Settled by: one create with stdout redirected to a file |
 | C19 | `glab issue view -F json` carrying `iid` is source-verified (client-go `gitlab.Issue`) but not run | Read `.iid`; when absent, parse the number from `web_url`. Settled by: one `glab issue view <iid> -F json` on the installed version |
+| C20 | The open-thread and upload commands: `glab mr note create` opening a resolvable thread is from glab v1.140.0's help; GitHub's `subject_type=file` and GitLab's uploads endpoint are from the API docs. None was run | On an error, put the text in the MR/PR description and say no thread was opened. Settled by: one call of each on a test MR/PR |
 
 ## Base branch
 

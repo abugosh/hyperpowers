@@ -1,16 +1,17 @@
 # Loop Interfaces
 
 Single source of truth for the artifacts that cross the boundary between a
-working session and its governor (the human rotating across parallel lanes),
-and between per-repo sessions and a shared planning layer. Skills reference
+working session and its governor (the human rotating across parallel lanes
+and runs, usually not watching any of them), and between per-repo sessions and a shared planning layer. Skills reference
 these formats instead of restating them. Reports read by the governor
 follow the Audience Contract in `skills/common-patterns/prose-style.md`.
 
 ## Gate-State Block
 
-Emitted whenever a session pauses at a user gate (approval, escalation,
-completion, handoff) — AND persisted to the epic's bd notes (`bd update
-<epic-id> --notes`), so a fresh session reconstructs the gate from bd alone.
+Emitted whenever a session pauses at a user gate, a lane parks at a hard
+stop, or a lane completes (`decision-protocol.md`) — AND persisted to the
+epic's bd notes (`bd update <epic-id> --append-notes`; `--notes` replaces
+what is there), so a fresh session reconstructs the state from bd alone.
 A stalled lane is acceptable only when the stall is visible on return.
 
 Format (three sections, always in this order):
@@ -18,19 +19,23 @@ Format (three sections, always in this order):
 ```
 GATE STATE (<date>, <context>):
 Where we are: <one or two sentences — phase, what is complete, what is in flight>
-Decided: <decisions taken since the last gate, including async-veto items>
+Decided: <decisions taken since the last gate; each default with its number>
 Needs you: <the specific decision(s) or confirmation(s) the gate is waiting on;
   or "nothing — informational" for completion states>
 ```
 
-Completion gate-states — emitted when the end-of-epic reviewer returns
-APPROVED — MUST additionally include the fixed marker line
-`Verdict: APPROVED (end-of-epic reviewer, <date>)`. It is
-machine-checkable: finishing-a-development-branch greps the epic's bd
-notes for it before integrating.
+Completion gate-states — emitted when the end-of-epic review closes — MUST
+additionally include the fixed marker line
+`Verdict: APPROVED (end-of-epic reviewer, <date>)`. A round that closed on
+the lead's fix of `[convention]` gaps (`pipeline-constants.md`, Round Caps)
+writes `Verdict: APPROVED (end-of-epic reviewer, <date>; convention gaps
+lead-fixed, <commit hash>)` on one line. The marker is machine-checkable:
+finishing-a-development-branch greps the epic's bd notes for
+`Verdict: APPROVED (end-of-epic reviewer` before integrating.
 
-Gate questions must be answerable in durable prose — never only via an
-expiring interactive element. The governor may return hours later.
+Gate questions must be answerable hours later, never only via an expiring
+interactive element. In a run, that durable form is the sign-off page
+(`decision-protocol.md`, Sign-off); elsewhere it is prose.
 
 The Decided section exists so that decisions made in conversation always
 land in bd — a fresh session must never depend on chat history for a
@@ -58,10 +63,10 @@ Proposed edit: <concrete wording or diff for the planning-repo doc — the
 
 ## Signal Policy (pushed vs pulled)
 
-**Pushed to the user** (surface immediately in the gate-state block and,
-where it exists, the lane's final message): plan-impact notices, provenance
+**Pushed to the user** (surface immediately in the gate-state block, and on
+the run's next sign-off page): plan-impact notices, provenance
 drift flags (a cited plan doc changed since the epic recorded its SHA),
-escalations, lane-completion gate-states, and disagreement counter-signals
+hard stops, lane-completion gate-states, and disagreement counter-signals
 (a session's evidence-backed objection to a decision it is executing —
 stated once at the gate; if the governor holds, their call stands and the
 objection remains on record in the Decided section). These are drift-tier
@@ -73,7 +78,7 @@ holds them for whoever asks.
 
 ## Verdict Contracts
 
-Single source for the six verdict vocabularies in the pipeline, plus the one
+Single source for the seven verdict vocabularies in the pipeline, plus the one
 non-verdict label that rides beside them (the peek report's `Path:` line, which
 never changes a verdict).
 Definition sites cite this section; parse sites must match it exactly.
@@ -91,7 +96,14 @@ Definition sites cite this section; parse sites must match it exactly.
   carries the report lines into the Stage-2 dispatch. Any other text after
   a DONE line is read as a FLAG line, never re-dispatched for format.
   BLOCKED and NEEDS_HELP stay one line and name any landed commit hashes
-  in prose when partial commits exist.
+  in prose when partial commits exist. `RUNNING: <what is pending>, limit
+  <minutes>m, log <path>` is an interim line, not a verdict: the lead takes no action on it and waits for
+  the verdict (`run-contract.md`, Waiting on an executor).
+- **Planner → lead** (brief in `run-contract.md`, dispatched by
+  brainstorming): leading line `PLANNED: <epic-id> — <N> tasks`, the tree
+  having passed batch SRE review, or `PARKED: <epic-id> — <the hard stop>`,
+  its gate-state in the epic's notes. Then one `DEFAULT: <number>: <what was chosen>, over <the alternative>, because <why>`
+  line per default taken.
 - **Stage-2 code-reviewer → lead** (stated in `agents/code-reviewer.md`,
   dispatched by executing-plans at the depth `pipeline-constants.md` sets —
   Review Depth Flag): leading verdict line `PASS` or
