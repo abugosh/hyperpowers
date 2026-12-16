@@ -169,7 +169,7 @@ Specialized agents run in separate contexts to handle specific tasks:
 To avoid duplication, common elements are centralized in `skills/common-patterns/`:
 
 - `bd-commands.md` - Standard bd command examples
-- `run-contract.md` - The run directory, lanes and worktrees, the executor-environment file a project supplies, the dispatch template, waiting on long commands, the planner brief
+- `run-contract.md` - The run directory, lanes and worktrees, removing the stacks a run started, the executor-environment file a project supplies, the dispatch template, waiting on long commands, the planner brief
 - `decision-protocol.md` - Harvest, defaults, hard stops, and the sign-off page (template: `signoff-page.html`)
 - `brainstormable-unit.md` - The unit schema: seven sections, two transports (phase-doc slice, bd leaf epic), cold-session test, additive-only evolution
 - `report-file-contract.md` - How a subagent hands back a multi-section report: lead-supplied path, sections appended as completed, a terminal section, one return line, resume on re-dispatch; the consumer table names every dispatch under it

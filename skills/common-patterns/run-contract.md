@@ -76,6 +76,19 @@ git -C <repo> worktree add -b <branch> <absolute-path> origin/<default-branch>
   beside the repo.
 - When the branch already has a worktree (`git worktree list`), use it.
 
+## What a run starts, it removes
+
+A run removes every stack it started: containers, networks, and volumes. A
+lane's own stack goes when its MR opens; a stack lanes share goes before the
+end page is built. Each one is written in `LEDGER.md` when it starts, with the
+command that removes it.
+
+A stack someone still needs stays up, and the end page says so on the lane's
+entry: its name, who needs it, and the command that removes it. Worktrees are
+kept for review rounds and are not part of this.
+
+Never remove, stop, or prune what the run did not start.
+
 ## The executor-environment file
 
 What an agent must know to run a project's commands belongs to the project.
@@ -86,7 +99,8 @@ the file holds:
 - its heavy commands, the host-wide limit for them, and how to count the ones
   running (`pipeline-constants.md`, Heavy-Job Gate);
 - what validation needs: the stack, how to bring it up or share it, the
-  personas and data, the browser.
+  personas and data, the browser;
+- how to remove a stack, and how to list what is left of one.
 
 Every dispatch names the file. A project without one is dispatched with
 `Environment: none`.

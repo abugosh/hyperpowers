@@ -237,13 +237,13 @@ A round with any `[capability]` gap is reviewed again once everything is fixed. 
 1. Persist the completion gate-state, with its `Verdict: APPROVED` marker line, to the epic's notes (`skills/common-patterns/loop-interfaces.md`). Include any plan-impact notice: the implementation departed from an upstream shared plan in a way other services depend on.
 2. Record the reviewer's Suggestions in the epic's notes. Not acting on them is a default; they go on the end page. One worth an issue becomes an issue draft there.
 3. Run the post-build Architecture Impact Check (`skills/common-patterns/architecture-impact-check.md`, Post-Build Routing). A model update runs at the lane's worktree and is committed on its branch; with no model, the changes go in the lane's entry on the end page.
-4. Run `hyperpowers:finishing-a-development-branch` Option 2 for the lane, without its options question. It pushes each repo's branch, opens the MRs, closes the epic, and keeps the worktrees for review rounds. Then start any lane that was waiting on this one: its worktrees, then its planner (`skills/common-patterns/run-contract.md`).
+4. Run `hyperpowers:finishing-a-development-branch` Option 2 for the lane, without its options question. It pushes each repo's branch, opens the MRs, closes the epic, and keeps the worktrees for review rounds. Remove the lane's own stack. Then start any lane that was waiting on this one: its worktrees, then its planner (`skills/common-patterns/run-contract.md`).
 
 Nothing waits on the user here. The one exception is a user who said, at the harvest or with the invocation, that a branch stays local: that lane stops after step 3 with its epic open, and they run `/hyperpowers:finish-branch`.
 
 ## 8. Run End
 
-When no lane can move, build the end page, open it, and apply the block the user pastes back, all per `skills/common-patterns/decision-protocol.md` (Sign-off). The page is the report; print its path and nothing that repeats it.
+When no lane can move, remove the stacks the run started (`skills/common-patterns/run-contract.md`, What a run starts, it removes). Then build the end page, open it, and apply the block the user pastes back, all per `skills/common-patterns/decision-protocol.md` (Sign-off). The page is the report; print its path and nothing that repeats it.
 
 </the_process>
 
@@ -345,6 +345,7 @@ Before a lane's MR:
 
 Before the run ends:
 - [ ] Every lane's epic is closed with its MRs open, parked with a gate-state, kept local at the user's word, or waiting on a parked lane
+- [ ] Every stack in `LEDGER.md` is removed, or named on the end page with who needs it
 - [ ] The end page carries every call, default, parked question, and issue draft, and is open in front of the user
 
 </verification_checklist>
