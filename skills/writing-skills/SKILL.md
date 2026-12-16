@@ -70,7 +70,7 @@ Write for one reader: the agent that loads this file with nothing else in front 
 - Which rule is a contingency the agent could derive from a stated principle?
 - What is stated twice?
 
-A principle beats a contingency list. An unconditional rule beats a branch for a rare edge; the user handles the edge. A wrong sentence is cut, never qualified (`skills/common-patterns/prose-style.md`). The common rationalizations and anti-patterns an edit invites go in `skills/common-patterns/common-rationalizations.md` and `common-anti-patterns.md`, each row earned by an observation.
+A principle beats a contingency list. An unconditional rule beats a branch for a rare edge; the user handles the edge. A wrong sentence is cut, never qualified (`skills/common-patterns/prose-style.md`). An excuse or anti-pattern worth naming goes in the skill it breaks, earned by an observation.
 
 The skill structure rules below apply to new files and to any section you rewrite.
 
@@ -202,10 +202,6 @@ Cut and replace: "Stage 2 is an outcome check: spec-match, the tests the spec na
 3. **One home per rule** → every other site cites by path; nothing restates
 4. **Cut, never extend** → a sentence an observation falsified is removed, not qualified
 5. **The user is the editor and the gate** → the diff is handed over; commit only on their word
-
-## Common Excuses
-
-The excuses this method invites are catalogued in `skills/common-patterns/common-rationalizations.md` (Skill Authoring Shortcuts). All of them mean: **STOP. Find the observation, or author the text yourself.**
 </critical_rules>
 
 <verification_checklist>

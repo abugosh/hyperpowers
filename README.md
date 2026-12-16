@@ -30,9 +30,7 @@ Reusable workflows for common development tasks:
 - **fixing-bugs** - Complete workflow from bug discovery to commit; tracked by the owning epic or a gated forge issue, never a bd issue
 
 **Refactoring & Maintenance:**
-- **refactoring-diagnosis** - Identify code/design smells and refactor targets
-- **refactoring-design** - Create refactor design with composition, DI, and test strategy
-- **refactoring-safely** - Test-preserving transformations in small steps with tests staying green
+- **refactoring-safely** - Diagnose smells, design the target, then refactor in small steps with tests staying green
 
 **Architecture:**
 - **intuition** - Brand-informed empirical audit of architecture — finds concern concentration, coupling, shared mutable state, shearing-layer mismatches, workaround cascades, and drift through structured observation; neutral, both pulls of every tension
@@ -69,9 +67,7 @@ Quick access to key workflows:
 - `/hyperpowers:execute-plan` - Build one or more planned epics, through to an open MR each
 - `/hyperpowers:finish-branch` - Integrate an approved epic's branch your way: merge locally, open the MR, keep, or discard
 - `/hyperpowers:review-implementation` - On-demand re-verification of a completed implementation against its spec (not the mainline gate — that runs inside executing-plans' completion step)
-- `/hyperpowers:refactor-diagnose` - Diagnose code/design smells and refactor targets
-- `/hyperpowers:refactor-design` - Design refactor with composition, DI, and test strategy
-- `/hyperpowers:refactor-execute` - Execute refactor safely with tests staying green
+- `/hyperpowers:refactoring-safely` - Diagnose, design, and carry out a refactor with tests staying green
 - `/hyperpowers:intuition` - Brand-informed empirical audit of architecture — finds concern concentration, coupling, shared mutable state, shearing layer mismatches, and drift through structured observation
 - `/hyperpowers:fact-or-fiction` - Opinionated Hickey critique of a design — names incidental complexity, ranks it by cost, and leans (optional focus argument)
 - `/hyperpowers:ponder` - Architecture model ownership — update, bootstrap, or review LikeC4 models via ponder subagent

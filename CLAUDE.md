@@ -172,8 +172,6 @@ To avoid duplication, common elements are centralized in `skills/common-patterns
 - `run-contract.md` - The run directory, lanes and worktrees, the executor-environment file a project supplies, the dispatch template, waiting on long commands, the planner brief
 - `decision-protocol.md` - Harvest, defaults, hard stops, and the sign-off page (template: `signoff-page.html`)
 - `brainstormable-unit.md` - The unit schema: seven sections, two transports (phase-doc slice, bd leaf epic), cold-session test, additive-only evolution
-- `common-anti-patterns.md` - Anti-patterns to avoid
-- `common-rationalizations.md` - Excuses that signal failure
 - `report-file-contract.md` - How a subagent hands back a multi-section report: lead-supplied path, sections appended as completed, a terminal section, one return line, resume on re-dispatch; the consumer table names every dispatch under it
 - `change-history.md` - Reading git history as change evidence: history-depth thresholds, the noise filter, the one-pass churn count; cited by intuition (rate-of-change) and fact-or-fiction (hotspots)
 - `prose-style.md` - Comment policy (default no comment; the next-maintainer reader; the channel table for proof; cut-never-extend; shape as evidence), the boy-scout rule, the audience contract (reports written for the architect-governor reader, a top layer over an evidence layer), and the human-facing prose baseline
@@ -283,10 +281,9 @@ Skills, agents, and common patterns are authored, not generated: the method is `
 
 1. A bd task for a single-site fix, or a brainstormed epic when the change adds or moves a rule across files; either way the build is author-editor and the owning issue's notes carry the `LEDGER (<date>)` block the skill defines
 2. One home per rule: a new cross-skill rule is a `skills/common-patterns/*.md` file (constants in `pipeline-constants.md`, verdict vocabularies in `loop-interfaces.md`), and every consumer cites it by path
-3. Catalog rows in `skills/common-patterns/common-rationalizations.md` and `common-anti-patterns.md` for the excuses the change invites, each earned by an observation
-4. A pointer in this file, and README wording where a skill or agent description changed
-5. The version bump below, then `./hooks/test/contract-test.sh` even when hooks are untouched
-6. The diff handed to the user; commit only on their word, subject `feat(bd-xxxx): <what> (vX.Y.0)` or `fix(bd-xxxx): <what> (vX.Y.Z)`; the user's approval of the diff is the close-out gate, and `bd close` names it
+3. A pointer in this file, and README wording where a skill or agent description changed
+4. The version bump below, then `./hooks/test/contract-test.sh` even when hooks are untouched
+5. The diff handed to the user; commit only on their word, subject `feat(bd-xxxx): <what> (vX.Y.0)` or `fix(bd-xxxx): <what> (vX.Y.Z)`; the user's approval of the diff is the close-out gate, and `bd close` names it
 
 ### Publishing
 

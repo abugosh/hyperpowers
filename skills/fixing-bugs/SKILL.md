@@ -84,7 +84,7 @@ Classify the fix before committing. The evidence for the status is the commit bo
 | Status | Definition | Evidence | Next |
 |--------|------------|----------|------|
 | **FIXED** | Root cause addressed; regression test and full suite pass | Test output, suite output, root cause | Commit with `Closes #<N>` |
-| **PARTIALLY_FIXED** | Some aspects addressed, others remain | What is addressed, with evidence, and what remains | Commit what is fixed; the issue stays open; tell the user what remains in one line. File nothing — a follow-up ticket is the operator's decision (`skills/common-patterns/common-anti-patterns.md`, ticket-as-exit entry) |
+| **PARTIALLY_FIXED** | Some aspects addressed, others remain | What is addressed, with evidence, and what remains | Commit what is fixed; the issue stays open; tell the user what remains in one line. File nothing — a follow-up ticket is the operator's decision |
 | **NOT_ADDRESSED** | The fix misses the actual bug | Why it missed, against the root cause | Return to Step 2; do not commit it as a fix |
 | **CANNOT_DETERMINE** | Not enough information to verify | What is missing and how to get it | Gather reproduction data before committing |
 

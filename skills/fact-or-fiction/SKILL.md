@@ -33,7 +33,7 @@ HIGH FREEDOM — The lens is a set of principles applied with judgment; there ar
 **Don't use for:**
 - Neutral structural evidence (coupling, dependency direction, change-rate mismatch) — use hyperpowers:intuition
 - Reviewing a colleague's branch — use hyperpowers:peek
-- Diagnosing a known refactor target — use hyperpowers:refactoring-diagnosis
+- Diagnosing a known refactor target — use hyperpowers:refactoring-safely
 </when_to_use>
 
 <the_process>
@@ -145,7 +145,7 @@ Present the `## Critique` section verbatim.
 **Standalone:** ask which findings the architect wants to act on. For each pick, the architect chooses the route:
 - **Forge issue** — draft the title and body from the finding (the braid, its cost, the simpler shape, the evidence), show them, and file on approval per `skills/common-patterns/forge-detection.md` (Issues).
 - **hyperpowers:brainstorming** — when acting on it is a design change; hand the finding over as context.
-- **hyperpowers:refactoring-diagnosis** — when it is a code-level refactor target.
+- **hyperpowers:refactoring-safely** — when it is a code-level refactor target.
 
 Findings not picked end with the session.
 
@@ -253,7 +253,7 @@ Before finishing (lead):
 
 <integration>
 **This skill calls:**
-- hyperpowers:brainstorming or hyperpowers:refactoring-diagnosis (Step 5, for findings the architect picks)
+- hyperpowers:brainstorming or hyperpowers:refactoring-safely (Step 5, for findings the architect picks)
 
 **This skill is called by:**
 - User (via /hyperpowers:fact-or-fiction, with an optional focus)

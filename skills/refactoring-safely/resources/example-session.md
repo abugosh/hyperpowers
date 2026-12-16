@@ -2,7 +2,7 @@
 
 **Goal:** Extract validation logic from UserService
 
-**Precondition:** the refactor bd issue `<refactor-id>` already exists with both `## Diagnosis Report` and `## Refactor Design Spec` sections (created by refactoring-diagnosis, appended by refactoring-design).
+**Precondition:** the refactor bd issue `<refactor-id>` already exists with both `## Diagnosis Report` and `## Refactor Design Spec` sections (Steps 1 and 2).
 
 **Time: 60 minutes**
 
@@ -15,7 +15,7 @@ Result: ✓ 234 tests pass
 ### Minutes 5-10: Confirm the Refactor Issue and Start Work
 ```bash
 bd show <refactor-id>
-# Gate (Step 0): design field must contain both "## Diagnosis Report"
+# Gate: design field must contain both "## Diagnosis Report"
 # and "## Refactor Design Spec" — created upstream, not here
 bd update <refactor-id> --status in_progress
 ```
@@ -75,7 +75,7 @@ Result: ✓ 234 tests pass
 Dispatch hyperpowers:test-runner: "Run: cargo clippy"
 Result: ✓ No warnings
 
-# Re-emit both artifact sections + ## Completed in the design field (Step 7), then:
+# Re-emit both artifact sections + ## Completed in the design field (Step 9), then:
 bd close <refactor-id>
 ```
 

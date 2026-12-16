@@ -323,8 +323,6 @@ Lanes A and C carry on, finish, and open their MRs. Then the end page opens with
 - "I'll promote it, the reviewer raised a concern" → Promotion is for `[capability]` failures only.
 - "The executor said it is waiting, so it died" → Of 37 such returns, 26 were followed by a real verdict. Wait for the timer.
 
-The rest are in `skills/common-patterns/common-rationalizations.md` (Run Shortcuts).
-
 </critical_rules>
 
 <verification_checklist>

@@ -48,7 +48,7 @@ HIGH FREEDOM - The meta-process (check for skills, use Skill tool, announce usag
 | Bug report or test failure | hyperpowers:debugging-with-tools → hyperpowers:fixing-bugs |
 | Error deep in execution, unclear origin | hyperpowers:root-cause-tracing |
 | Writing implementation code (inside any flow) | hyperpowers:test-driven-development + hyperpowers:testing-anti-patterns |
-| Refactoring existing code | hyperpowers:refactoring-diagnosis → hyperpowers:refactoring-design → hyperpowers:refactoring-safely |
+| Refactoring existing code | hyperpowers:refactoring-safely |
 | bd tasks exist without complete specs | hyperpowers:writing-plans |
 | bd surgery: split, merge, re-dep | hyperpowers:managing-bd-tasks |
 | Running tests / validations / commits | hyperpowers:test-runner agent (keeps verbose output out of context) |
@@ -79,7 +79,7 @@ A matching row is a mandate, not a suggestion: you MUST load and follow that cha
 
 Red flags that you are rationalizing: "instruction was specific", "seems simple", "workflow is overkill". Workflows matter MORE when instructions are specific — clear requirements are the perfect input for the structured path, and skipping process on "easy" tasks is how they become hard problems.
 
-The full excuse catalog lives in `skills/common-patterns/common-rationalizations.md` (see its Skill Routing Shortcuts) — any excuse you catch yourself making means STOP and use the skill. The classics: "This is just a simple question" (questions are tasks — check the table), "I remember this skill" (skills evolve — load it), "I'll just do this one thing first" (check BEFORE doing anything).
+Any excuse you catch yourself making means STOP and use the skill. The classics: "This is just a simple question" (questions are tasks — check the table), "I remember this skill" (skills evolve — load it), "I'll just do this one thing first" (check BEFORE doing anything).
 </instructions_vs_workflows>
 
 <understanding_rigidity>

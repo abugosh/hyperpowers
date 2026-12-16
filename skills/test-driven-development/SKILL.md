@@ -22,7 +22,7 @@ New features, bug fixes, refactoring that changes behavior: any production code.
 - Configuration files
 - No test framework configured in the repo. This is a blocked path, not an exception you may grant yourself: ask for a framework to be configured or for an explicit exception on record. (Executors: a spec with a Tests section but no framework in the repo means return NEEDS_HELP — see agents/executor.md.)
 
-Thinking "skip TDD just this once", "this is different because", or "pragmatic, not dogmatic"? Stop. That's rationalization. The time, authority, and sunk-cost versions are in `skills/common-patterns/common-rationalizations.md` (TDD Shortcuts).
+Thinking "skip TDD just this once", "this is different because", or "pragmatic, not dogmatic"? Stop. That's rationalization. So is a deadline, or the hours already spent on untested code.
 </when_to_use>
 
 <the_process>
