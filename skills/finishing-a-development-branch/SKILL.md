@@ -4,11 +4,11 @@ description: Use when an epic's end-of-epic review has approved and its branch n
 ---
 
 <skill_overview>
-Verify the epic's review and tasks, verify tests pass, then integrate the branch. executing-plans calls the MR path directly for each finished lane; a user who runs this skill chooses among 4 options. Merge, MR, and keep close the epic; discard records a note and leaves it open.
+Verify the epic's review and tasks, verify tests pass, then integrate the branch. executing-plans calls the MR path directly for each finished lane; a user who runs this skill names the outcome or chooses among 4 options. Merge, MR, and keep close the epic; discard records a note and leaves it open.
 </skill_overview>
 
 <rigidity_level>
-LOW FREEDOM - Follow the 6-step process exactly. Present exactly 4 options, except when executing-plans calls Option 2 for a lane: then skip Step 4. Never skip test verification. Must confirm before discarding. Never close the epic before the integration choice succeeds.
+LOW FREEDOM - Follow the 6-step process exactly. Present exactly 4 options, unless the outcome is already settled (Step 4). Never skip test verification. Must confirm before discarding. Never close the epic before the integration choice succeeds.
 </rigidity_level>
 
 <quick_reference>
@@ -17,7 +17,7 @@ LOW FREEDOM - Follow the 6-step process exactly. Present exactly 4 options, exce
 | 1 | Verify reviewer gate + epic tasks complete | Marker absent or tasks open → STOP |
 | 2 | Verify tests pass (test-runner agent) | Tests fail → STOP |
 | 3 | Determine base branch | Run by the user: ask if unclear. Called by executing-plans: the default branch |
-| 4 | Present exactly 4 options (skipped when executing-plans calls Option 2) | Wait for choice |
+| 4 | Present exactly 4 options (skipped when the outcome is already settled) | Wait for choice |
 | 5 | Execute choice (closes epic on Options 1-3; records discard note and leaves epic open on Option 4) | Follow option workflow |
 | 6 | Cleanup worktree (options 1,4 only) | Options 2,3 keep worktree |
 
@@ -119,9 +119,9 @@ Called by executing-plans: the target is the repo's default branch, and nothing 
 
 ## Step 4: Present Options
 
-Skipped when executing-plans calls Option 2 for a lane.
+Skipped when the outcome is already settled: executing-plans calls Option 2 for a lane, or the user's request names the outcome ("merge it locally" is Option 1, "open the MR" is Option 2, "we'll do the rest next session" is Option 3). Say in one line which option you are running, and run it. Discard still needs its typed confirmation.
 
-Present exactly these 4 options:
+Otherwise present exactly these 4 options:
 
 ```
 Implementation complete. What would you like to do?
@@ -479,7 +479,7 @@ git -C <main checkout> branch -D feature-experimental
 ## Rules That Have No Exceptions
 
 1. **Never skip test verification** → Tests must pass before presenting options
-2. **Present exactly 4 options** → No open-ended questions; none at all when executing-plans calls Option 2
+2. **Present exactly 4 options** → No open-ended questions; none at all when the outcome is already settled (Step 4)
 3. **Require confirmation for Option 4** → Type "discard" exactly
 4. **Keep worktree for Options 2 & 3** → MR and keep-as-is need worktree
 5. **Verify tests after merge (Option 1)** → Merged result might break
@@ -491,7 +491,6 @@ git -C <main checkout> branch -D feature-experimental
 All of these mean: **STOP. Follow the process.**
 
 - "Tests passed earlier, don't need to verify" (Might have changed, verify now)
-- "User knows what they want" (Present options, let them choose)
 - "The run is done, I'll ask whether to open the MR" (The harvest granted it. Open it.)
 - "Obvious they want to discard" (Require explicit confirmation)
 - "MR done, cleanup worktree" (MR likely needs updates, keep worktree)
@@ -506,7 +505,7 @@ Before completing:
 - [ ] End-of-epic reviewer gate marker verified in epic notes (Step 1)
 - [ ] All child tasks verified closed (Step 1)
 - [ ] Tests verified passing (via test-runner agent, Step 2)
-- [ ] Run by the user: presented exactly 4 options and waited for the choice. Called by executing-plans: asked nothing
+- [ ] Outcome already settled: named the option in one line and asked nothing. Otherwise: presented exactly 4 options and waited
 - [ ] If Option 2: one ready MR per repo, its description carrying validation and decisions; a validation that did not run has its open thread
 - [ ] If Option 1, 2, or 3: bd epic closed only after that path succeeded
 - [ ] If Option 4: Got typed "discard" confirmation, then recorded a discard note on the epic and left it open

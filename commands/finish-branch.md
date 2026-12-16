@@ -9,6 +9,6 @@ Use the hyperpowers:finishing-a-development-branch skill exactly as written.
 **What it does:**
 1. Verifies the review's approval and that all epic tasks are closed
 2. Verifies tests pass
-3. Presents integration options (merge locally, create MR, keep as-is, discard)
+3. Presents integration options (merge locally, create MR, keep as-is, discard), unless you already said which
 4. Executes your choice — merge/MR/keep close the epic; discard records a note and leaves it open
 5. Cleans up the worktree after a merge or a discard; MR and keep leave it in place

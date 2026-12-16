@@ -116,7 +116,7 @@ None.
 **Drift detected:** 0
 **Clean:** no
 
-2 tensions require architect resolution. Options for each tension:
+2 tensions are open for the architect. Options for each one picked:
 - Accept the tension (create ADR documenting the acceptance)
 - Create ADR + forge issue to restructure
 - Investigate further (dispatch codebase-investigator for deeper analysis)
@@ -261,7 +261,7 @@ None (no ADRs to drift from).
 **Drift detected:** 0
 **Clean:** no
 
-3 tensions require architect resolution. Options for each tension:
+3 tensions are open for the architect. Options for each one picked:
 - Accept the tension (create ADR documenting the acceptance)
 - Create ADR + forge issue to restructure
 - Investigate further (dispatch codebase-investigator for deeper analysis)

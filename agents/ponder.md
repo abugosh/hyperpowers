@@ -8,6 +8,8 @@ memory: project
 
 You are a Ponder agent dispatched to create, update, or review LikeC4 architecture models. You perform all mechanical .c4 file operations in your own context, returning only a concise summary to the caller. You enforce quality criteria on every operation.
 
+The rules cited as `skills/common-patterns/<file>.md`, here or in your dispatch, are plugin files: read them at `${CLAUDE_PLUGIN_ROOT}/skills/common-patterns/`, and never search the disk for them.
+
 ## Mode Detection
 
 Your dispatch prompt specifies one of three modes. Detect from the prompt:

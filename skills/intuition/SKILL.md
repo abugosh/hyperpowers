@@ -391,7 +391,7 @@ The report follows the Audience Contract (`skills/common-patterns/prose-style.md
 All components/modules passed audit. No structural tensions detected.
 
 [If tensions found:]
-[count] tensions require architect resolution.
+[count] tensions are open for the architect.
 ```
 
 ### Architect Questions
@@ -420,13 +420,15 @@ Put these after the report. They invite reflection and recommend nothing. Omit t
 
 The lead runs this with the architect and stays as neutral as the report: no lean of its own on any tension, and no option marked as recommended.
 
-**A second read first.** After presenting the report, ask once whether the architect wants hyperpowers:fact-or-fiction's read on these tensions: an opinionated critique that says which pull it would take and why, and what the structure cannot show. Ask even when the audit found no tensions; the critique then carries only what the structure cannot show. On yes, load hyperpowers:fact-or-fiction with the Skill tool, dispatch its Chained from intuition block with this report's path, and present its Critique section verbatim. Each resolution question below then carries the critic's one-line lean for that tension, labeled as fact-or-fiction's — this audit's own text stays neutral. After the last tension, run fact-or-fiction's pick-list for its findings outside the tensions. On no, resolve as below.
+**A second read first.** After presenting the report, ask once whether the architect wants hyperpowers:fact-or-fiction's read on these tensions: an opinionated critique that says which pull it would take and why, and what the structure cannot show. Ask even when the audit found no tensions; the critique then carries only what the structure cannot show. On yes, load hyperpowers:fact-or-fiction with the Skill tool, dispatch its Chained from intuition block with this report's path, and present its Critique section verbatim. Each resolution question below then carries the critic's one-line lean for that tension, labeled as fact-or-fiction's — this audit's own text stays neutral. After the last picked tension, run fact-or-fiction's pick-list for its findings outside the tensions. On no, resolve as below.
 
-**Then, for each tension:**
+**Then ask which tensions to take up.** List them numbered, one line each, grouped by what they share: a module, a missing boundary, one past decision. Put the largest group first, and name the shared thing and the tensions it covers. A group states what is shared and recommends nothing. Ask in plain text which numbers or groups the architect wants to resolve now. The rest are deferred, with no further question.
+
+**For each one picked,** ask the question below. A group picked whole is one item: one question, one ADR, and one issue when it is resolved.
 
 ```
 AskUserQuestion:
-  question: "How do you want to resolve: [Tension Name]? Say skip to leave it for a future audit.  [when a critique exists: fact-or-fiction leans: <its line for this tension>]"
+  question: "How do you want to resolve: [Tension Name]? Say skip to leave it for a future audit. [when a critique exists: fact-or-fiction leans: <its line for this tension>]"
   header: "Tension"
   options:
     - label: "Accept"
@@ -447,7 +449,7 @@ AskUserQuestion:
 
 **Investigate.** Ask what the architect wants to know, dispatch codebase-investigator with those questions, present what it found, and ask the resolution question again.
 
-**Skip.** Note the tension as deferred and go on.
+**Skip, or not picked.** The tension is deferred to a future audit. Go on.
 
 ### Linked Pass 8+9 Findings
 
@@ -476,7 +478,7 @@ Five worked examples (audit with a model, codebase-only audit, one that makes re
 **Lead, Step 4:**
 - [ ] Report presented verbatim
 - [ ] The fact-or-fiction read offered once, before the first resolution question
-- [ ] Every tension put to the architect; linked findings presented as one
+- [ ] Every tension on the pick-list; a resolution question only for those picked; linked findings presented as one
 - [ ] ADRs written for Accept and Resolve; issues filed only after their text was approved
 </verification_checklist>
 
