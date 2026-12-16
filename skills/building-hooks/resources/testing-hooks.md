@@ -276,7 +276,7 @@ testBackendActivation();
 
 **Before deployment:**
 - [ ] Hook executes without errors
-- [ ] Hook completes within timeout (default 10s)
+- [ ] Hook completes within timeout (see the events table in SKILL.md)
 - [ ] Output is helpful and not overwhelming
 - [ ] Non-blocking hooks don't prevent work
 - [ ] Blocking hooks have clear error messages

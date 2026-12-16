@@ -8,134 +8,56 @@ Advanced bd operations for managing complex task structures; bd is the source of
 </skill_overview>
 
 <rigidity_level>
-HIGH FREEDOM - These are operational patterns, not rigid workflows. Adapt operations to your specific situation while following the core principles (keep bd accurate, merge don't delete, document changes).
+HIGH FREEDOM - These are operational patterns, not rigid workflows. Adapt them while holding to the principles: keep bd accurate, merge don't delete, document changes, update as you go.
 </rigidity_level>
 
-<quick_reference>
-| Operation | When | Key Command |
-|-----------|------|-------------|
-| Split task | Task too large mid-flight | Create subtasks (two-tier specs), add deps, SRE-review, close parent |
-| Merge duplicates | Found duplicate tasks | Combine designs, move deps, close with reference |
-| Change dependencies | Dependencies wrong/changed | `bd dep remove` then `bd dep add` |
-| Archive epic | Epic complete, hide from views | `bd close bd-X --reason "Archived"` |
-| Query metrics | Need status/velocity data | `bd list --json -n 0` + `jq` |
-| Cross-epic deps | Task depends on other epic | `bd dep add` works across epics |
-| Bulk updates | Multiple tasks need same change | Loop with careful review first |
-| Recover mistakes | Accidentally closed/wrong dep | `bd update --status` or `bd dep remove` |
-
-**Core principle:** Track all work in bd, update as you go, never batch updates.
-</quick_reference>
-
 <when_to_use>
-Use this skill for **advanced** bd operations:
-- Split task that's too large (discovered mid-implementation)
-- Merge duplicate tasks
-- Reorganize dependencies after work started
-- Archive completed epics (hide from views, keep history)
-- Query bd for metrics (velocity, progress, bottlenecks)
-- Manage cross-epic dependencies
-- Bulk status updates
-- Recover from bd mistakes
+Splitting a task that turned out too large, merging duplicates, changing dependencies after work started, bulk updates, recovering from a mistake, archiving an epic, querying bd for status.
 
-**For basic operations:** See skills/common-patterns/bd-commands.md (create, show, close, update)
+**Basic operations** (create, show, close, update) are in skills/common-patterns/bd-commands.md. Naming, priorities, and sizing are in [resources/task-naming-guide.md](resources/task-naming-guide.md).
+
+Use the bd CLI, never `.beads/issues.jsonl` directly. Work that outlives the epic is a forge issue, not a bd task (`skills/using-hyper/SKILL.md`, Where work is tracked).
 </when_to_use>
 
 <operations>
-## Operation 1: Splitting Tasks Mid-Flight
+`bd update --design` replaces the whole field. Every design update below starts from `bd show` and carries the existing text forward.
 
-**When:** Task in-progress but turns out too large.
+## Operation 1: Split a Task Mid-Flight
 
-**Example:** Started "Implement authentication" - realize the remaining work is clearly beyond the hard ceiling (`skills/common-patterns/pipeline-constants.md`) and spans multiple areas.
+**When:** the remaining work is clearly beyond the hard ceiling (`skills/common-patterns/pipeline-constants.md`) or spans several areas. Split when you discover it. Having started is not a reason to push through. If you can't see where to divide it, ask the user.
 
-**Process:**
-
-### Step 1: Create subtasks for remaining work
-
-Each subtask gets a self-contained, under-ceiling spec (two-tier format: `skills/common-patterns/spec-templates.md`). These are simple-tier — bounded, mechanical slices of the original work.
+**1. Create a subtask per slice of the remaining work**, each with a self-contained spec under the ceiling (`skills/common-patterns/spec-templates.md`, simple tier). `## Why` says what it was split from and what it builds on:
 
 ```bash
-# Original task bd-5 is in-progress
-# Already completed: Login form
-# Remaining work gets split:
-
-bd create "Auth API endpoints" --type task --priority 1 \
-  --description "Login/logout endpoints split out of bd-5" --design "
-## Goal
-Add POST /api/login and POST /api/logout endpoints.
-
-## Why
-Split out of bd-5 — login form (frontend) is done; these endpoints are the next bounded slice, and depend on password hashing (bd-14) existing first.
-
-## Changes
-- \`src/api/auth.ts\`: add POST /api/login handler that validates credentials and returns a JWT
-- \`src/api/auth.ts\`: add POST /api/logout handler that invalidates the token
-
-## Verification
-- Manual: POST valid credentials to /api/login returns 200 with a JWT; POST to /api/logout invalidates it
-- Pre-commit hooks passing
-"
-# Returns bd-12
-
-bd create "Session management" --type task --priority 1 \
-  --description "JWT session tracking split out of bd-5" --design "
-## Goal
-Validate JWT sessions on protected routes and handle expiration.
-
-## Why
-Split out of bd-5 — depends on the login endpoint (bd-12) issuing the token this task validates.
-
-## Changes
-- \`src/middleware/session.ts\`: validate JWT on protected routes
-- \`src/middleware/session.ts\`: reject expired tokens with 401
-
-## Verification
-- Manual: request with a valid token succeeds; request with an expired token returns 401
-- Pre-commit hooks passing
-"
-# Returns bd-13
-
 bd create "Password hashing" --type task --priority 1 \
   --description "bcrypt hashing split out of bd-5" --design "
 ## Goal
 Hash passwords with bcrypt before storage and verify hashes on login.
 
 ## Why
-Split out of bd-5 — the login endpoint (bd-12) depends on this hashing/verification logic existing first.
+Split out of bd-5 — the login endpoint (bd-12) depends on this logic existing first.
 
 ## Changes
 - \`src/auth/password.ts\`: hash passwords with bcrypt before storage
-- \`src/auth/password.ts\`: verify a submitted password against the stored hash on login
+- \`src/auth/password.ts\`: verify a submitted password against the stored hash
 
 ## Verification
-- Manual: a new user's stored password is a bcrypt hash; login with the correct password succeeds, incorrect fails
+- Manual: a new user's stored password is a bcrypt hash; the correct password logs in, an incorrect one fails
 - Pre-commit hooks passing
 "
-# Returns bd-14
+# Returns bd-14. Create bd-12 (auth endpoints) and bd-13 (sessions) the same way.
 ```
 
-### Step 2: Set up dependencies
+**2. Link them** to each other and to the original task's epic:
 
 ```bash
-# Password hashing must be done first
-# API endpoints depend on password hashing
-bd dep add bd-12 bd-14  # bd-12 depends on bd-14
-
-# Session management depends on API endpoints
-bd dep add bd-13 bd-12  # bd-13 depends on bd-12
-
-# Link each subtask to the original task's parent epic
-bd dep list bd-5 -t parent-child   # shows the parent epic, e.g. bd-1
-bd dep add bd-12 bd-1 --type parent-child
-bd dep add bd-13 bd-1 --type parent-child
-bd dep add bd-14 bd-1 --type parent-child
-
-# Enumerate the epic's children
-bd list --parent bd-1 --all -n 0
+bd dep add bd-12 bd-14                     # bd-12 depends on bd-14
+bd dep list bd-5 -t parent-child           # shows the parent epic, e.g. bd-1
+bd dep add bd-12 bd-1 --type parent-child  # repeat for every subtask
+bd list --parent bd-1 --all -n 0           # confirm the epic's children
 ```
 
-### Step 3: SRE review of the new specs (REQUIRED — split-created specs are never unreviewed)
-
-Dispatch one fresh blocking subagent covering ALL new subtasks:
+**3. SRE review (REQUIRED).** An unreviewed split spec is what this operation exists to prevent. Dispatch one fresh subagent covering all the new subtasks, with no model override:
 
 ```
 Agent tool:
@@ -150,539 +72,86 @@ Agent tool:
     reasons and an exact list of bd updates applied.
 ```
 
-Do not pass a model override. Apply NEEDS REVISION fixes before starting any subtask. This step is not optional — an unreviewed split spec is the anti-pattern this operation exists to prevent.
+Apply NEEDS REVISION fixes before starting any subtask.
 
-### Step 4: Update original task and close
+**4. Close the original** once its design records what was completed and where the rest went:
 
 ```bash
-bd update bd-5 --design "
-Implement user authentication.
+bd update bd-5 --design "[existing design]
 
 ## Status
-✓ Login form completed (frontend)
-✗ Remaining work split into subtasks:
-  - bd-14: Password hashing (do first)
-  - bd-12: Auth API endpoints (depends on bd-14)
-  - bd-13: Session management (depends on bd-12)
+✓ Login form completed
+✗ Remaining work split: bd-14 password hashing (first), bd-12 auth endpoints, bd-13 sessions
 "
-
 bd close bd-5 --reason "Split into bd-12, bd-13, bd-14"
 ```
 
-### Step 5: Work on subtasks in order
+**5. Work them in order.** `bd ready` shows the first unblocked one.
+
+## Operation 2: Merge Duplicates
+
+Closing a duplicate without reading it loses whatever only it said.
+
+1. `bd show` both. Keep the one with the more complete design, more work done, or more dependents.
+2. Rewrite the kept task's design to cover both, and say in `## Why` what came from the other: "Merged from bd-9, which added the update path; bd-7 only covered creation."
+3. Move the dependents: for each issue in `bd dep list bd-9 --direction=up`, `bd dep remove bd-10 bd-9` then `bd dep add bd-10 bd-7`. Then give bd-7 anything bd-9 itself was waiting on (`bd dep list bd-9`, ignoring its parent epic).
+4. Close the other with a reference: `bd close bd-9 --reason "Duplicate: merged into bd-7"`.
+
+## Operation 3: Change Dependencies
 
 ```bash
-bd ready  # Shows bd-14 (no dependencies)
-bd update bd-14 --status in_progress
-# Complete bd-14...
-bd close bd-14
-
-# Now bd-12 is unblocked
-bd ready  # Shows bd-12
-```
-
----
-
-## Operation 2: Merging Duplicate Tasks
-
-**When:** Discovered two tasks are same thing.
-
-**Example:**
-```
-bd-7: "Add email validation"
-bd-9: "Validate user email addresses"
-^ Duplicates
-```
-
-### Step 1: Choose which to keep
-
-Based on:
-- Which has more complete design?
-- Which has more work done?
-- Which has more dependencies?
-
-**Example:** Keep bd-7 (more complete)
-
-### Step 2: Merge designs
-
-```bash
-bd show bd-7
-bd show bd-9
-
-# Combine into bd-7
-bd update bd-7 --design "
-## Goal
-Validate user email addresses on both creation and update.
-
-## Why
-Merged from bd-9, which added the update-path requirement — bd-7 only covered creation. Both paths must reject invalid formats and empty strings before this ships.
-
-## Changes
-- \`src/users/validation.ts\`: add validateEmail() rejecting invalid formats and empty strings
-- \`src/users/create.ts\`: call validateEmail() before creating a user
-- \`src/users/update.ts\`: call validateEmail() before applying an update
-
-## Verification
-- Manual: creating or updating a user with an invalid or empty email is rejected; a valid email succeeds on both paths
-- Pre-commit hooks passing
-"
-```
-
-### Step 3: Move dependencies
-
-```bash
-# Check bd-9 dependencies
-bd show bd-9
-
-# If bd-10 depended on bd-9, update to bd-7
 bd dep remove bd-10 bd-9
-bd dep add bd-10 bd-7
-```
-
-### Step 4: Close duplicate with reference
-
-```bash
-bd update bd-9 --design "DUPLICATE: Merged into bd-7
-
-This task was duplicate of bd-7. All work tracked there."
-
-bd close bd-9
-```
-
----
-
-## Operation 3: Changing Dependencies
-
-**When:** Dependencies were wrong or requirements changed.
-
-**Example:** bd-10 depends on bd-8 and bd-9, but bd-9 got merged and bd-10 now also needs bd-11.
-
-```bash
-# Remove obsolete dependency
-bd dep remove bd-10 bd-9
-
-# Add new dependency
-bd dep add bd-10 bd-11
-
-# Verify
-bd list --parent bd-1 --all -n 0   # epic bd-1's children (all statuses)
+bd dep add bd-10 bd-11             # across epics works too
 bd dep list bd-10                  # what bd-10 depends on
 bd dep list bd-10 --direction=up   # what depends on bd-10
 ```
 
-**Common scenarios:**
-- Discovered hidden dependency during implementation
-- Requirements changed mid-flight
-- Tasks reordered for better flow
+Then update the dependent task's design: name the new dependency in `## Why` and use it in the steps. A spec that doesn't mention what it waits for sends its executor in blind.
 
----
+## Operation 4: Bulk Updates
 
-## Operation 4: Bulk Status Updates
-
-**When:** Need to update multiple tasks.
-
-**Example:** Mark all test tasks closed after suite complete.
+List, review, act, verify:
 
 ```bash
-# Get tasks
-bd list --parent bd-1 --status open -n 0 --json | jq -r '.[] | select(.title | startswith("test:")) | .id' > /tmp/test-task-ids
-
-# Review before acting
-cat /tmp/test-task-ids
-
-# bd close accepts multiple IDs; guard against an empty file —
-# bare `bd close` silently closes the last-touched issue
-[ -s /tmp/test-task-ids ] && bd close $(cat /tmp/test-task-ids)
-
-# Verify
-bd list --parent bd-1 --status open -n 0 --json | jq -r '.[] | select(.title | startswith("test:")) | .id'
+bd list --parent bd-1 --status open -n 0 --json | jq -r '.[] | select(.title | startswith("test:")) | .id' > /tmp/ids
+cat /tmp/ids                                     # review before acting
+[ -s /tmp/ids ] && bd close $(cat /tmp/ids)      # close takes several ids
+# then re-run the bd list line without the redirect: it should print nothing
 ```
 
-**Use bulk for:**
-- Marking completed work closed
-- Reopening related tasks
-- Updating priorities
+For closing finished work, reopening related tasks, or changing priorities. Never to hide unfinished tasks.
 
-**Never bulk:**
-- Thoughtless changes
-- Hiding problems (closing unfinished tasks)
+## Operation 5: Recover from Mistakes
 
----
+- **Closed by accident:** `bd update bd-15 --status open` (or `in_progress`)
+- **Wrong dependency:** `bd dep remove`, then `bd dep add`
+- **Design overwritten:** `bd history bd-10 --json | jq -r '.[].Issue.design'` prints the design at each earlier commit, newest first; write the right one back with `bd update --design`
+- **Epic structured wrong:** create new tasks with the right structure, move the work, and close the old ones with a reference. Don't delete; the trail matters.
 
-## Operation 5: Recovering from Mistakes
+## Other
 
-### Accidentally closed task
-
-```bash
-bd update bd-15 --status open
-# Or if was in progress
-bd update bd-15 --status in_progress
-```
-
-### Wrong dependency
-
-```bash
-bd dep remove bd-10 bd-8  # Remove wrong
-bd dep add bd-10 bd-9     # Add correct
-```
-
-### Undo design changes
-
-```bash
-# bd has no undo, restore from git
-git log -p -- .beads/issues.jsonl | grep -A 50 "bd-10"
-# Find previous version, copy
-
-bd update bd-10 --design "[paste previous]"
-```
-
-### Epic structure wrong
-
-1. Create new tasks with correct structure
-2. Move work to new tasks
-3. Close old tasks with reference
-4. Don't delete (keep audit trail)
+- **Archive an epic:** `bd close bd-1 --reason "Archived"`
+- **Metrics:** `bd list --json -n 0` through `jq`
 </operations>
 
-<examples>
-<example>
-<scenario>Developer closes duplicate without merging information</scenario>
-
-<code>
-# Found duplicates
-bd-7: "Add email validation"
-bd-9: "Validate user email addresses"
-
-# Developer just closes bd-9
-bd close bd-9
-
-# Loses information from bd-9's design
-# bd-9 mentioned validation on update (bd-7 didn't)
-# Now that requirement is lost
-# Work on bd-7 completes, but misses update validation
-# Bug ships to production
-</code>
-
-<why_it_fails>
-- Closed duplicate without reading its design
-- Lost requirement mentioned only in duplicate
-- Information not preserved
-- Incomplete implementation ships
-- bd not accurate source of truth
-</why_it_fails>
-
-<correction>
-**Correct process:**
-
-```bash
-# Read BOTH tasks
-bd show bd-7  # Only mentions validation on creation
-bd show bd-9  # Mentions validation on update too
-
-# Merge information
-bd update bd-7 --design "
-## Goal
-Validate user email addresses on both creation and update.
-
-## Why
-Merged from bd-9, which added the update-path requirement — bd-7 only covered creation.
-
-## Changes
-- \`src/users/validation.ts\`: add validateEmail() rejecting invalid formats and empty strings
-- \`src/users/create.ts\`: call validateEmail() before creating a user (from bd-7)
-- \`src/users/update.ts\`: call validateEmail() before applying an update (from bd-9)  ← Preserved!
-
-## Verification
-- Manual: creating or updating a user with an invalid or empty email is rejected
-- Pre-commit hooks passing
-"
-
-# Then close duplicate with reference
-bd update bd-9 --design "DUPLICATE: Merged into bd-7"
-bd close bd-9
-```
-
-**What you gain:**
-- All requirements preserved
-- bd remains accurate
-- No information lost
-- Complete implementation
-- Audit trail clear
-</correction>
-</example>
-
-<example>
-<scenario>Developer doesn't split large task, struggles through</scenario>
-
-<code>
-bd-15: "Implement payment processing" (started)
-
-# Partway in, developer realizes the remaining work is clearly beyond
-# the hard ceiling (skills/common-patterns/pipeline-constants.md)
-# and spans multiple areas:
-# - Stripe API integration
-# - Payment validation
-# - Retry logic
-# - Receipt generation
-
-# Developer thinks: "Too late to split, I'll power through"
-# Works one long marathon session straight through
-# Gets exhausted, makes mistakes
-# Ships buggy code
-# Has to fix in production
-</code>
-
-<why_it_fails>
-- Didn't split when discovered size
-- "Sunk cost" rationalization (already started)
-- No clear stopping points
-- Exhaustion leads to bugs
-- Can't track progress granularly
-- If interrupted, hard to resume
-</why_it_fails>
-
-<correction>
-**Correct approach (split mid-flight):**
-
-```bash
-# Stop and split — remaining work is clearly beyond the hard ceiling (skills/common-patterns/pipeline-constants.md)
-
-# Create subtasks with dependencies (simple-tier specs)
-bd create "Stripe API integration" --type task --priority 1 \
-  --description "Stripe integration split out of bd-15" --design "
-## Goal
-Integrate the Stripe charge API for one-time payments.
-
-## Why
-Split out of bd-15 — payment form UI is done; this is the next bounded slice, and validation/retry/receipts build on it.
-
-## Changes
-- \`src/payments/stripe.ts\`: add createCharge() wrapping the Stripe charges API
-- \`src/payments/stripe.ts\`: map Stripe errors to internal error types
-
-## Verification
-- Manual: a test-mode charge succeeds and returns a charge ID; a simulated decline returns a mapped error
-- Pre-commit hooks passing
-"
-# Returns bd-20
-
-bd create "Payment validation" ...      # bd-21
-bd create "Retry logic" ...             # bd-22
-bd create "Receipt generation" ...      # bd-23
-
-bd dep add bd-21 bd-20  # Validation needs API
-bd dep add bd-22 bd-20  # Retry needs API
-bd dep add bd-23 bd-22  # Receipts after retry works
-
-# Link each subtask to the original task's parent epic
-bd dep list bd-15 -t parent-child   # shows the parent epic, e.g. bd-2
-bd dep add bd-20 bd-2 --type parent-child
-bd dep add bd-21 bd-2 --type parent-child
-bd dep add bd-22 bd-2 --type parent-child
-bd dep add bd-23 bd-2 --type parent-child
-
-# SRE review of the new specs (REQUIRED — full dispatch block in Operation 1)
-# Dispatch a fresh blocking subagent to run sre-task-refinement SINGLE-TASK MODE
-# against bd-20, bd-21, bd-22, bd-23; apply any NEEDS REVISION fixes first.
-
-bd update bd-15 --design "
-Implement payment processing.
-
-## Status
-✓ Completed: Payment form UI
-✗ Split remaining work into subtasks:
-  - bd-20: Stripe API integration
-  - bd-21: Payment validation
-  - bd-22: Retry logic
-  - bd-23: Receipt generation
-"
-
-bd close bd-15 --reason "Split into bd-20, bd-21, bd-22, bd-23"
-
-# Work on one at a time
-bd update bd-20 --status in_progress
-# Complete bd-20
-bd close bd-20
-
-# Take a break, resume cleanly
-# Next: bd-21
-```
-
-**What you gain:**
-- Bounded, reviewable tasks (each under the hard ceiling — skills/common-patterns/pipeline-constants.md)
-- Clean resume points between subtasks
-- No marathon sessions
-- Better quality (not rushed)
-- Each subtask reviewed by SRE before work starts
-- Each subtask gets proper focus
-</correction>
-</example>
-
-<example>
-<scenario>Developer adds dependency but doesn't update dependent task</scenario>
-
-<code>
-# Initial state
-bd-10: "Add user dashboard" (in progress)
-bd-15: "Add analytics to dashboard" (blocked on bd-10)
-
-# During bd-10 implementation, discover need for new API
-bd create "Analytics API endpoints" ...  # Creates bd-20
-
-# Add dependency
-bd dep add bd-15 bd-20  # bd-15 now depends on bd-20 too
-
-# But bd-10 completes, closes
-bd close bd-10
-
-# bd-15 shows as ready (bd-10 closed)
-bd ready  # Shows bd-15
-
-# Developer starts bd-15
-bd update bd-15 --status in_progress
-
-# Immediately blocked - needs bd-20!
-# bd-20 not done yet
-# Have to stop work on bd-15
-# Time wasted
-</code>
-
-<why_it_fails>
-- Added dependency but didn't document in bd-15
-- bd-15's design doesn't mention bd-20 requirement
-- Appears ready when not actually ready
-- Wastes time starting work that's blocked
-- Dependencies not obvious from task design
-</why_it_fails>
-
-<correction>
-**Correct approach:**
-
-```bash
-# Create new API task
-bd create "Analytics API endpoints" ...  # bd-20
-
-# Add dependency
-bd dep add bd-15 bd-20
-
-# UPDATE bd-15 to document new requirement
-bd update bd-15 --design "
-## Goal
-Add analytics charts to the dashboard.
-
-## Why
-Blocked on bd-20 (analytics API endpoints) — discovered during bd-10. The dashboard can't display real analytics until bd-20 exists, so bd-15 isn't truly ready even after bd-10 closes.
-
-## Changes
-- \`src/dashboard/analytics.tsx\`: integrate with the analytics API (bd-20)
-- \`src/dashboard/analytics.tsx\`: render charts from the returned data
-
-## Verification
-- Manual: dashboard displays analytics charts sourced from the bd-20 API
-- Pre-commit hooks passing
-"
-
-# Close bd-10
-bd close bd-10
-
-# Check ready
-bd ready  # Does NOT show bd-15 (blocked on bd-20)
-
-# Work on bd-20 first
-bd update bd-20 --status in_progress
-# Complete bd-20
-bd close bd-20
-
-# NOW bd-15 is truly ready
-bd ready  # Shows bd-15
-```
-
-**What you gain:**
-- Dependencies documented in task design
-- Clear why task is blocked
-- No false "ready" signals
-- Work proceeds in correct order
-- No wasted time starting blocked work
-</correction>
-</example>
-</examples>
-
-<critical_rules>
-## Rules That Have No Exceptions
-
-1. **Keep bd accurate** → The source of truth for this repo's execution state (plan docs may sit above it)
-2. **Merge duplicates, don't just close** → Preserve information from both
-3. **Split large tasks when discovered** → Not after struggling through
-4. **Document dependency changes** → Update task designs when deps change
-5. **Update as you go** → Never batch updates "for later"
-
-## Common Excuses
-
-All of these mean: **STOP. Follow the operation properly.**
-
-- "Task too complex to split" (Every task can be broken down)
-- "Just close duplicate" (Merge first, preserve information)
-- "Won't track this in bd" (Every task of an epic in flight is in bd, no exceptions; work that outlives the epic is a forge issue — `skills/using-hyper/SKILL.md`, Where work is tracked)
-- "bd is out of date, update later" (Later never comes, update now)
-- "This dependency doesn't matter" (Dependencies prevent blocking, they matter)
-- "Too much overhead to split" (More overhead to fail huge task)
-</critical_rules>
-
-<bd_best_practices>
-**For detailed guidance on:**
-- Task naming conventions
-- Priority guidelines (P0-P4)
-- Task granularity
-- Success criteria
-- Dependency management
-
-**See:** [resources/task-naming-guide.md](resources/task-naming-guide.md)
-</bd_best_practices>
-
 <red_flags>
-Watch for these patterns:
-
-- **Multiple in-progress tasks** → Focus on one
-- **Tasks stuck in-progress for days** → Blocked? Split it?
-- **Many open tasks, no dependencies** → Prioritize!
-- **Epics with 20+ tasks** → Too large, split epic
-- **Closed tasks, incomplete criteria** → Not done, reopen
+- Several tasks in progress at once → focus on one
+- A task in progress for days → blocked, or too large
+- Many open tasks with no dependencies → nothing says what comes first
+- An epic with 20+ tasks → split the epic
+- A closed task with unmet criteria → not done, reopen it
 </red_flags>
 
 <verification_checklist>
-After advanced bd operations:
-
-- [ ] bd still accurate (reflects reality)
-- [ ] Dependencies correct (nothing blocked incorrectly)
-- [ ] Duplicate information merged (not lost)
-- [ ] Changes documented in task designs
-- [ ] Ready tasks are actually unblocked
-- [ ] No orphaned tasks (all part of epics)
-
-**Can't check all boxes?** Review operation and fix issues.
+- [ ] bd matches reality, and ready tasks are actually unblocked
+- [ ] Nothing from a merged duplicate was lost
+- [ ] Changed dependencies are in the dependent tasks' designs
+- [ ] Split-created specs passed SRE review
+- [ ] Every task belongs to an epic
 </verification_checklist>
 
 <integration>
-**This skill covers:** Advanced bd operations
+**Calls:** hyperpowers:sre-task-refinement (single-task mode, Operation 1).
 
-**For basic operations:**
-- skills/common-patterns/bd-commands.md
-
-**Related skills:**
-- hyperpowers:writing-plans (repairing or expanding specs for tasks that lack them — off-mainline)
-- hyperpowers:executing-plans (working through tasks)
-- hyperpowers:verification-before-completion (closing tasks properly)
-
-**CRITICAL:** Use bd CLI commands, never read `.beads/issues.jsonl` directly.
+**Related:** hyperpowers:writing-plans (specs for tasks that lack them), hyperpowers:executing-plans (working through tasks), hyperpowers:verification-before-completion (before closing).
 </integration>
-
-<resources>
-**Detailed guides:**
-- [Task naming conventions](resources/task-naming-guide.md)
-
-**When stuck:**
-- Task seems unsplittable → Ask user how to break it down
-- Duplicates complex → Merge designs carefully, don't rush
-- Dependencies tangled → Draw diagram, untangle systematically
-- bd out of sync → Stop everything, update bd first
-</resources>

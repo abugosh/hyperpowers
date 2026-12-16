@@ -8,36 +8,16 @@ Refactoring changes code structure without changing behavior; tests must stay gr
 </skill_overview>
 
 <rigidity_level>
-MEDIUM FREEDOM - Follow the change→test→commit cycle strictly, but adapt the specific refactoring patterns to your language and codebase.
+MEDIUM FREEDOM - Follow the change→test→commit cycle strictly, however small the change or slow the tests. Adapt the refactoring patterns to your language and codebase.
 </rigidity_level>
 
-<quick_reference>
-| Step | Action | Verify |
-|------|--------|--------|
-| 0 | Confirm refactor bd issue has both artifacts | `bd show` has both sections |
-| 1 | Run full test suite | ALL pass |
-| 2 | Mark refactor issue in_progress | Status updated |
-| 3 | Make ONE small change | Compiles |
-| 4 | Run tests immediately | ALL still pass |
-| 5 | Commit with descriptive message | History clear |
-| 6 | Repeat 3-5 until complete | Each step safe |
-| 7 | Final verification & close bd | Done |
-
-**Core cycle:** Change → Test → Commit (repeat until complete)
-</quick_reference>
-
 <when_to_use>
-- Improving code structure without changing functionality
-- Extracting duplicated code into shared utilities
-- Renaming for clarity
-- Reorganizing file/module structure
-- Simplifying complex code while preserving behavior
+Extracting duplication, renaming for clarity, reorganizing files or modules, simplifying code while preserving what it does.
 
 **Don't use for:**
-- Changing functionality (use feature development)
-- Fixing bugs (use hyperpowers:fixing-bugs)
-- Adding features while restructuring (do separately)
-- Code without tests (write tests first using hyperpowers:test-driven-development)
+- Changing or adding functionality, even alongside a restructure: do it separately
+- Fixing bugs (hyperpowers:fixing-bugs): a bug fix is a behavior change
+- Code without tests: first write tests that record the current behavior, edge cases and errors included, and see them pass, then refactor under them. They pass at once because the code already exists, so the RED step of hyperpowers:test-driven-development does not apply
 </when_to_use>
 
 <the_process>
@@ -50,108 +30,35 @@ You must have the refactor bd issue: `bd show <refactor-id>` showing both `## Di
 
 ## 1. Verify Tests Pass
 
-**BEFORE any refactoring:**
+Run the full suite through the hyperpowers:test-runner agent before touching anything. If any test fails, fix it first; a red suite can't tell you what your refactoring broke.
 
-```bash
-# Use test-runner agent to keep context clean
-Dispatch hyperpowers:test-runner agent: "Run: cargo test"
-```
-
-**Verify:** ALL tests pass. If any fail, fix them FIRST, then refactor.
-
-**Why:** Failing tests mean you can't detect if refactoring breaks things.
-
----
-
-## 2. Start Work on the Refactor Issue
-
-The refactor bd issue already carries the goal, rationale, and approach in its `## Diagnosis Report` and `## Refactor Design Spec` sections (confirmed in Step 0) — there's nothing new to write. Mark it in progress and use its id for every commit and status update in the steps below:
+## 2. Start the Issue
 
 ```bash
 bd update <refactor-id> --status in_progress
 ```
 
----
+The issue already carries the goal and approach. Use its id in every commit below.
 
 ## 3. Make ONE Small Change
 
-The smallest transformation that compiles.
+The smallest transformation that compiles: extract one method, rename one variable, move one function, inline one constant, extract one interface. If it touches more than the one function being changed, the place it is extracted or moved to, and the references to it, it is too big.
 
-**Examples of "small":**
-- Extract one method
-- Rename one variable
-- Move one function to different file
-- Inline one constant
-- Extract one interface
-
-**NOT small:**
-- Extracting multiple methods at once
-- Renaming + moving + restructuring
-- "While I'm here" improvements
+Extracting several methods at once, renaming while moving, and "while I'm here" improvements are not one change. Neither is a stricter check slipped into an extracted validator: that is a behavior change, and it ships as its own commit with its own test.
 
 The transformation leaves no comment saying what moved, what it used to be, or why; the commit message and the refactor issue carry that. A docstring the move made stale is corrected in the same change (`skills/common-patterns/prose-style.md`, Comment Policy and Boy-Scout Rule).
 
-**Example:**
-
-```rust
-// Before
-fn create_user(name: &str, email: &str) -> Result<User> {
-    if email.is_empty() {
-        return Err(Error::InvalidEmail);
-    }
-    if !email.contains('@') {
-        return Err(Error::InvalidEmail);
-    }
-
-    let user = User { name, email };
-    Ok(user)
-}
-
-// After - ONE small change (extract email validation)
-fn create_user(name: &str, email: &str) -> Result<User> {
-    validate_email(email)?;
-
-    let user = User { name, email };
-    Ok(user)
-}
-
-fn validate_email(email: &str) -> Result<()> {
-    if email.is_empty() {
-        return Err(Error::InvalidEmail);
-    }
-    if !email.contains('@') {
-        return Err(Error::InvalidEmail);
-    }
-    Ok(())
-}
-```
-
----
-
 ## 4. Run Tests Immediately
 
-After EVERY small change:
+After every change, through hyperpowers:test-runner. All tests still pass, or:
 
-```bash
-Dispatch hyperpowers:test-runner agent: "Run: cargo test"
-```
+1. Stop, and undo the change: `git restore <file>`
+2. Understand why it broke
+3. Make a smaller change
 
-**Verify:** ALL tests still pass.
+Never go on with a failing test, and never edit an assertion to get past one: changing assertions means you are rewriting. After three failures, question the approach. It may need more tests first, or a rewrite.
 
-**If tests fail:**
-1. STOP
-2. Undo the change: `git restore src/file.rs`
-3. Understand why it broke
-4. Make smaller change
-5. Try again
-
-**Never proceed with failing tests.**
-
----
-
-## 5. Commit the Small Change
-
-Commit each safe transformation:
+## 5. Commit
 
 ```bash
 Dispatch hyperpowers:test-runner agent: "Run: git add src/user_service.rs && git commit -m 'refactor(<refactor-id>): extract email validation to function
@@ -161,67 +68,25 @@ No behavior change. All tests pass.
 Part of <refactor-id>'"
 ```
 
-**Why commit so often:**
-- Easy to undo if next step breaks
-- Clear history of transformations
-- Can review each step independently
-- Proves tests passed at each point
+One transformation per commit, so a later break costs one revert and each step can be reviewed alone.
 
----
-
-## 6. Repeat Until Complete
-
-Repeat steps 3-5 for each small transformation:
+## 6. Repeat 3-5 Until Complete
 
 ```
-1. Extract validate_email() ✓ (committed)
-2. Extract validate_name() ✓ (committed)
-3. Extract validate_age() ✓ (committed)
-4. Create UserValidator struct ✓ (committed)
-5. Move validations into UserValidator ✓ (committed)
-6. Update UserService to use validator ✓ (committed)
-7. Remove validation from OrderService ✓ (committed)
-8. Remove validation from AccountService ✓ (committed)
+1. Extract validate_email()               ✓ committed
+2. Extract validate_name()                ✓ committed
+3. Create UserValidator struct            ✓ committed
+4. Move validations into UserValidator    ✓ committed
+5. Update UserService to use it           ✓ committed
 ```
-
-**Pattern:** change → test → commit (repeat)
-
----
 
 ## 7. Final Verification
 
-After all transformations complete:
+Run the full suite and the linter through hyperpowers:test-runner. Review the whole diff (`git diff main...HEAD`) for behavior changes and for anything that isn't simpler than before.
+
+Then close the issue. `bd update --design` replaces the whole field, so re-emit both artifact sections and append the completion notes:
 
 ```bash
-# Full test suite
-Dispatch hyperpowers:test-runner agent: "Run: cargo test"
-
-# Linter
-Dispatch hyperpowers:test-runner agent: "Run: cargo clippy"
-```
-
-**Review the changes:**
-
-```bash
-# See all refactoring commits
-git log --oneline | grep "<refactor-id>"
-
-# Review full diff
-git diff main...HEAD
-```
-
-**Checklist:**
-- [ ] All tests pass
-- [ ] No new warnings
-- [ ] No behavior changes
-- [ ] Code is cleaner/simpler
-- [ ] Each commit is small and safe
-
-**Close bd task:**
-
-```bash
-# bd update --design REPLACES the whole field — re-emit both artifact
-# sections, then append the completion notes:
 bd update <refactor-id> --design "
 ## Diagnosis Report
 [unchanged — re-emit from bd show <refactor-id>]
@@ -230,302 +95,40 @@ bd update <refactor-id> --design "
 [unchanged — re-emit from bd show <refactor-id>]
 
 ## Completed
-- Created UserValidator class with email, name, age validation
+- Created UserValidator with email, name, age validation
 - Removed duplicated validation from 3 services
-- All tests pass (verified)
-- No behavior changes
-- 8 small transformations, each tested
+- All tests pass; no behavior changes; 8 transformations, each tested
 "
 
 bd close <refactor-id>
 ```
 </the_process>
 
-<examples>
-<example>
-<scenario>Developer changes behavior while "refactoring"</scenario>
-
-<code>
-// Original code
-fn validate_email(email: &str) -> Result<()> {
-    if email.is_empty() {
-        return Err(Error::InvalidEmail);
-    }
-    if !email.contains('@') {
-        return Err(Error::InvalidEmail);
-    }
-    Ok(())
-}
-
-// "Refactored" version
-fn validate_email(email: &str) -> Result<()> {
-    if email.is_empty() {
-        return Err(Error::InvalidEmail);
-    }
-    if !email.contains('@') {
-        return Err(Error::InvalidEmail);
-    }
-    // NEW: Added extra validation
-    if !email.contains('.') {  // BEHAVIOR CHANGE
-        return Err(Error::InvalidEmail);
-    }
-    Ok(())
-}
-</code>
-
-<why_it_fails>
-- This changes behavior (now rejects emails like "user@localhost")
-- Tests might fail, or worse, pass and ship breaking change
-- Not refactoring - this is modifying functionality
-- Users who relied on old behavior experience regression
-</why_it_fails>
-
-<correction>
-**Correct approach:**
-
-1. Extract validation (pure refactoring, no behavior change)
-2. Commit with tests passing
-3. THEN add new validation as separate feature with new tests
-4. Two clear commits: refactoring vs. feature addition
-
-**What you gain:**
-- Clear history of what changed when
-- Easy to revert feature without losing refactoring
-- Tests document exact behavior changes
-- No surprises in production
-</correction>
-</example>
-
-<example>
-<scenario>Developer does big-bang refactoring</scenario>
-
-<code>
-# Changes made all at once:
-- Renamed 15 functions across 5 files
-- Extracted 3 new classes
-- Moved code between 10 files
-- Reorganized module structure
-- Updated all import statements
-
-# Then runs tests
-$ cargo test
-... 23 test failures ...
-
-# Now what? Which change broke what?
-</code>
-
-<why_it_fails>
-- Can't identify which specific change broke tests
-- Reverting means losing ALL work
-- Fixing requires re-debugging entire refactoring
-- Wastes hours trying to untangle failures
-- Might give up and revert everything
-</why_it_fails>
-
-<correction>
-**Correct approach:**
-
-1. Rename ONE function → test → commit
-2. Extract ONE class → test → commit
-3. Move ONE file → test → commit
-4. Continue one change at a time
-
-**If test fails:**
-- Know exactly which change broke it
-- Revert ONE commit, not all work
-- Fix or make smaller change
-- Continue from known-good state
-
-**What you gain:**
-- Tests break → immediately know why
-- Each commit is reviewable independently
-- Can stop halfway with useful progress
-- Confidence from continuous green tests
-- Clear history for future developers
-</correction>
-</example>
-
-<example>
-<scenario>Developer refactors code without tests</scenario>
-
-<code>
-// Legacy code with no tests
-fn process_payment(amount: f64, user_id: i64) -> Result<PaymentId> {
-    // 200 lines of complex payment logic
-    // Multiple edge cases
-    // No tests exist
-}
-
-// Developer refactors without tests:
-// - Extracts 5 methods
-// - Renames variables
-// - Simplifies conditionals
-// - "Looks good to me!"
-
-// Deploys to production
-// 💥 Payments fail for amounts over $1000
-// Edge case handling was accidentally changed
-</code>
-
-<why_it_fails>
-- No tests to verify behavior preserved
-- Complex logic has hidden edge cases
-- Subtle behavior changes go unnoticed
-- Breaks in production, not development
-- Costs customer trust and emergency debugging
-</why_it_fails>
-
-<correction>
-**Correct approach:**
-
-1. **Write tests FIRST** (using hyperpowers:test-driven-development)
-   - Test happy path
-   - Test all edge cases (amounts over $1000, etc.)
-   - Test error conditions
-   - Run tests → all pass (documenting current behavior)
-
-2. **Then refactor with tests as safety net**
-   - Extract method → run tests → commit
-   - Rename → run tests → commit
-   - Simplify → run tests → commit
-
-3. **Tests catch any behavior changes immediately**
-
-**What you gain:**
-- Confidence behavior is preserved
-- Edge cases documented in tests
-- Catches subtle changes before production
-- Future refactoring is also safe
-- Tests serve as documentation
-</correction>
-</example>
-</examples>
-
 <refactor_vs_rewrite>
-## When to Refactor
+**Refactor** when tests exist and pass, the business logic stays the same, and the change breaks into small steps that are each worth having.
 
-- Tests exist and pass
-- Changes are incremental
-- Business logic stays same
-- Can transform in small, safe steps
-- Each step independently valuable
+**Rewrite** when the architecture or the requirements have changed fundamentally, when rebuilding is easier than modifying, or after 3+ failed attempts. That is new build work: hyperpowers:brainstorming.
 
-## When to Rewrite
-
-- No tests exist (write tests first, then refactor)
-- Fundamental architecture change needed
-- Easier to rebuild than modify
-- Requirements changed significantly
-- After 3+ failed refactoring attempts
-
-**Rule:** If you need to change test assertions (not just add tests), you're rewriting, not refactoring.
-
-## Strangler Fig Pattern (Hybrid)
-
-**When to use:**
-- Need to replace legacy system but can't tolerate downtime
-- Want incremental migration with continuous monitoring
-- System too large to refactor in one go
-
-**How it works:**
-
-1. **Transform:** Create modernized components alongside legacy
-2. **Coexist:** Both systems run in parallel (façade routes requests)
-3. **Eliminate:** Retire old functionality piece by piece
-
-**Example:**
-
-```
-Legacy: Monolithic user service (50K LOC)
-Goal: Microservices architecture
-
-Step 1 (Transform):
-- Create new UserService microservice
-- Implement user creation endpoint
-- Tests pass in isolation
-
-Step 2 (Coexist):
-- Add routing layer (façade)
-- Route POST /users to new service
-- Route GET /users to legacy service (for now)
-- Monitor both, compare results
-
-Step 3 (Eliminate):
-- Once confident, migrate GET /users to new service
-- Remove user creation from legacy
-- Repeat for remaining endpoints
-```
-
-**Benefits:**
-- Incremental replacement reduces risk
-- Legacy continues operating during transition
-- Can pause/rollback at any point
-- Each migration step is independently valuable
-
-**Use refactoring within components, Strangler Fig for replacing systems.**
+**Strangler fig**, to replace a system too large to refactor at once or one that can't go down: build the new component beside the old, route requests through a façade that sends each operation to one or the other, compare results, and retire the old one operation at a time. Each step ships alone and can be rolled back.
 </refactor_vs_rewrite>
 
-<critical_rules>
-## Rules That Have No Exceptions
-
-1. **Tests must stay green** throughout refactoring → If they fail, you changed behavior (stop and undo)
-2. **Commit after each small change** → Large commits hide which change broke what
-3. **One transformation at a time** → Multiple changes = impossible to debug failures
-4. **Run tests after EVERY change** → Delayed testing doesn't tell you which change broke it
-5. **If tests fail 3+ times, question approach** → Might need to rewrite instead, or add tests first
-
-## Common Excuses
-
-All of these mean: **Stop and return to the change→test→commit cycle**
-
-- "Small refactoring, don't need tests between steps"
-- "I'll test at the end"
-- "Tests are slow, I'll run once at the end"
-- "Just fixing bugs while refactoring" (bug fixes = behavior changes = not refactoring)
-- "Easier to do all at once"
-- "I know it works without tests"
-- "While I'm here, I'll also..." (scope creep during refactoring)
-- "Tests will fail temporarily but I'll fix them" (tests must stay green)
-</critical_rules>
-
 <verification_checklist>
-Before marking refactoring complete:
+Before closing the issue:
 
-- [ ] All tests pass (verified with hyperpowers:test-runner agent)
-- [ ] No new linter warnings
-- [ ] No behavior changes introduced
-- [ ] Code is cleaner/simpler than before
-- [ ] Each commit in history is small and safe
-- [ ] No comment records what moved or why; commits and the issue hold that (`skills/common-patterns/prose-style.md`, Comment Policy)
-- [ ] bd task documents what was done and why
-- [ ] Can explain what each transformation did
+- [ ] Every transformation was tested and committed on its own
+- [ ] Full suite passes; no new linter warnings
+- [ ] No behavior changed, and no assertion was edited
+- [ ] The code is simpler than before
+- [ ] No comment records what moved or why
+- [ ] The issue says what was done
 
-**Can't check all boxes?** Return to process and fix before closing bd task.
+**Can't check all boxes?** Return to the process and fix it first.
 </verification_checklist>
 
 <integration>
-**This skill requires:**
-- hyperpowers:test-driven-development (for writing tests before refactoring if none exist)
-- hyperpowers:verification-before-completion (for final verification)
-- hyperpowers:test-runner agent (for running tests without context pollution)
+**Calls:** hyperpowers:verification-before-completion, and the hyperpowers:test-runner agent.
 
-**This skill is called by:**
-- General development workflows when improving code structure
-- After features are complete and working
-- When preparing code for new features
+**Follows:** hyperpowers:refactoring-diagnosis and hyperpowers:refactoring-design.
 
-**Agents used:**
-- test-runner (runs tests/commits without polluting main context)
+**Guides:** [common patterns](resources/refactoring-patterns.md), [a complete session](resources/example-session.md).
 </integration>
-
-<resources>
-**Detailed guides:**
-- [Common refactoring patterns](resources/refactoring-patterns.md) - Extract Method, Extract Class, Inline, etc.
-- [Complete refactoring session example](resources/example-session.md) - Minute-by-minute walkthrough
-
-**When stuck:**
-- Tests fail after change → Undo (git restore), make smaller change
-- 3+ failures → Question if refactoring is right approach, consider rewrite
-- No tests exist → Use hyperpowers:test-driven-development to write tests first
-- Unsure how small → If it touches more than one function/file, it's too big
-</resources>

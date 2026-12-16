@@ -65,7 +65,7 @@ Claude presents:
 
 ## Tension: Pricing-Fulfillment Co-Change Coupling
 **Components/Modules:** Pricing Engine, Fulfillment Engine
-**Analysis pass:** Temporal Coupling
+**Found by:** Temporal Coupling
 **Pull 1:** Keep separate -- Gain: independent deployment of pricing
   and fulfillment logic. Cost: co-changes require coordinated updates
   across both components.
@@ -82,7 +82,7 @@ Claude presents:
 
 ## Tension: Undeclared Pricing-Storage Dependency
 **Components/Modules:** Pricing Engine, Order Store
-**Analysis pass:** Hidden Dependencies
+**Found by:** Hidden Dependencies
 **Pull 1:** Add explicit edge — Gain: model reflects reality. Cost: Pricing Engine gains a second dependency.
 **Pull 2:** Remove direct access, route through Orchestrator — Gain: Pricing Engine stays pure. Cost: Orchestrator mediates all data.
 **If you assume:** Pricing data needs are simple, routing through Orchestrator is correct.
@@ -204,7 +204,7 @@ Claude presents:
 
 ## Tension: API-Core Co-Change Coupling
 **Components/Modules:** api/, core/
-**Analysis pass:** Temporal Coupling
+**Found by:** Temporal Coupling
 **Pull 1:** Keep separate — Gain: API layer handles HTTP concerns
   independently from business logic. Cost: changes frequently span both.
 **Pull 2:** Merge API routing into core — Gain: co-changes become
@@ -219,7 +219,7 @@ Claude presents:
 
 ## Tension: Reports Bypass Core
 **Components/Modules:** api/, storage/
-**Analysis pass:** Hidden Dependencies
+**Found by:** Hidden Dependencies
 **Pull 1:** Route reports through core/ — Gain: centralized business logic. Cost: extra indirection.
 **Pull 2:** Accept direct api/ -> storage/ for reads — Gain: simpler path. Cost: two access patterns.
 **If you assume:** reports will gain business logic, routing through core is correct.
@@ -229,7 +229,7 @@ Claude presents:
 
 ## Tension: Storage-to-API Upward Dependency
 **Components/Modules:** storage/cache.rs, api/middleware
-**Analysis pass:** Structural Dependency Direction
+**Found by:** Structural Dependency Direction
 **Pull 1:** Move auth context to utils/ — Gain: storage/ no longer depends on api/. Cost: cross-cutting concern.
 **Pull 2:** Pass auth context as parameter — Gain: explicit direction. Cost: function signatures grow.
 **If you assume:** auth context is cross-cutting, utils/ is correct.
@@ -338,7 +338,7 @@ Corrected output:
 
 ## Tension: Pricing-Fulfillment Co-Change Coupling
 **Components/Modules:** Pricing Engine, Fulfillment Engine
-**Analysis pass:** Temporal Coupling
+**Found by:** Temporal Coupling
 **Pull 1:** Keep separate -- Gain: independent change isolation.
   Cost: co-changes require coordinated updates.
 **Pull 2:** Merge -- Gain: co-changes become single-component updates.
@@ -454,7 +454,7 @@ Claude presents:
 
 ## Tension: Critical Orchestrator Overload
 **Components/Modules:** Order Orchestrator
-**Analysis pass:** Concern Concentration
+**Found by:** Concern Concentration
 **Pull 1:** Split Orchestrator into domain-specific coordinators --
   Gain: each coordinator handles one workflow. Cost: more components.
 **Pull 2:** Keep single Orchestrator -- Gain: single coordination point.
@@ -466,7 +466,7 @@ Claude presents:
 
 ## Tension: Minor Interface Leak
 **Components/Modules:** Pricing Engine, Order Store
-**Analysis pass:** Interface Analysis
+**Found by:** Interface Analysis
 **Pull 1:** ...
 **Pull 2:** ...
 **Structural observation:** This is a low-priority concern that can be
@@ -506,7 +506,7 @@ Corrected output:
 
 ## Tension: Orchestrator Scope Growth
 **Components/Modules:** Order Orchestrator
-**Analysis pass:** Concern Concentration
+**Found by:** Concern Concentration
 **Pull 1:** Split into domain-specific coordinators -- Gain: each coordinator
   handles one workflow. Cost: more components and interfaces.
 **Pull 2:** Keep single Orchestrator -- Gain: single coordination point.

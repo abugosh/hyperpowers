@@ -4,59 +4,17 @@ description: Use when encountering a bug - complete workflow from discovery thro
 ---
 
 <skill_overview>
-Bug fixing is a complete workflow: reproduce, know where the bug is tracked, debug systematically, write test, fix, verify, commit. Every bug is tracked in the forge issue tracker or owned by an epic, and every bug gets a regression test.
+Bug fixing is a complete workflow: know where the bug is tracked, debug systematically, write a failing test, fix, verify, commit. Every bug is tracked in the forge issue tracker or owned by an epic, and every bug gets a regression test.
 </skill_overview>
 
 <rigidity_level>
-LOW FREEDOM - Follow exact workflow: establish tracking → debug with tools → write failing test → fix → verify → commit.
-
-Never skip tracking or regression test. Use debugging-with-tools for investigation, test-driven-development for fix.
+LOW FREEDOM - Follow the steps in order. Never skip tracking or the regression test, whatever the size of the fix: "quick fix", "obvious bug", and "just one line" all go through every step.
 </rigidity_level>
 
-<quick_reference>
-
-| Step | Action | Command/Skill |
-|------|--------|---------------|
-| **1. Track** | Know where the bug is tracked | Owning epic, existing forge issue, or a gated issue proposal (`skills/common-patterns/forge-detection.md`, Issues) |
-| **2. Debug** | Systematic investigation | Use `debugging-with-tools` skill |
-| **3. Test (RED)** | Write failing test reproducing bug | Use `test-driven-development` skill |
-| **4. Fix (GREEN)** | Implement fix | Minimal code to pass test |
-| **5. Verify** | Run full test suite | Use `verification-before-completion` skill |
-| **6. Classify** | Classify status and commit | `Closes #<N>` in the commit body when an issue exists |
-
-**FORBIDDEN:** Fix without knowing where the bug is tracked, fix without regression test
-**REQUIRED:** Every bug gets tracked, tested, verified before committing
-
-</quick_reference>
-
-<fix_status_values>
-## Fix Status Classification
-
-After implementing a fix, classify its status:
-
-| Status | Definition | Next Action |
-|--------|------------|-------------|
-| **FIXED** | Root cause addressed, regression test passes, full suite passes | Commit with `Closes #<N>` |
-| **PARTIALLY_FIXED** | Some aspects addressed, others remain | Document what's left, keep issue open |
-| **NOT_ADDRESSED** | Fix doesn't address the actual bug | Return to debugging phase |
-| **CANNOT_DETERMINE** | Insufficient info to verify fix | Gather more reproduction data |
-
-**Evidence required for each status:**
-- FIXED: Regression test output showing pass, full test suite output, root cause explanation
-- PARTIALLY_FIXED: List of addressed aspects with evidence, list of remaining aspects
-- NOT_ADDRESSED: Explanation of why fix missed the bug, comparison to root cause
-- CANNOT_DETERMINE: What information is missing, how to obtain it
-</fix_status_values>
-
 <when_to_use>
-**Use when you discover a bug:**
-- Test failure you need to fix
-- Bug reported by user
-- Unexpected behavior in development
-- Regression from recent change
-- Production issue (non-emergency)
+A test failure to fix, a reported bug, unexpected behavior, a regression, a production issue.
 
-**Production emergencies:** Abbreviated workflow OK (hotfix first), but still establish tracking (Step 1) and add regression tests afterward.
+**Production emergencies:** hotfix first, but still establish tracking (Step 1) and add the regression test afterward.
 
 **Too big for one sitting:** a fix that needs more than one task's worth of change is an epic, not a bug fix — route to `/hyperpowers:brainstorm` with the forge issue as the ask; the epic's Provenance cites `#<N>`.
 </when_to_use>
@@ -65,7 +23,7 @@ After implementing a fix, classify its status:
 
 ## 1. Know Where the Bug Is Tracked
 
-The tracking boundary has one home — `skills/using-hyper/SKILL.md`, session-start duties, "Where work is tracked": a forge issue is the ask; a bd epic is the execution of one ask. A bug is tracked in exactly one of three places, decided before any code changes. bd is never one of them.
+Decide this before any code changes. The boundary's one home is `skills/using-hyper/SKILL.md`, "Where work is tracked". A bug is tracked in exactly one of three places, and bd is never one of them.
 
 **Inside an epic.** The bug is in code an in-flight epic owns, or surfaced while executing one of its tasks. The epic is the tracking: executing-plans handles it in the current task or as a reviewer gap-fix task. Record nothing else; Steps 2-6 still govern the fix itself.
 
@@ -93,435 +51,71 @@ On approval, create it per forge-detection's Issues section and record `#<N>`. O
 
 ## 2. Debug Systematically
 
-**REQUIRED: Use debugging-with-tools skill**
+Load hyperpowers:debugging-with-tools with the Skill tool and follow its Phases 1-3 to the root cause. Steps 3-6 here take the place of its Phase 4. A null check at the crash line is a symptom fix; the question is why the value was null.
 
-```
-Use Skill tool: hyperpowers:debugging-with-tools
-```
+The root cause and the tools that found it go in the commit body (Step 6) and in the regression test's name and assertion, never in a tracker write.
 
-**debugging-with-tools will:**
-- Use internet-researcher to search for error
-- Recommend debugger or instrumentation
-- Use codebase-investigator to understand context
-- Guide to root cause (not symptom)
+## 3. Write the Failing Test (RED)
 
-**Keep the findings:** the root cause and the tools that found it go in the commit body (Step 6) and in the regression test's name and assertion — never in a tracker write.
-
-## 3. Write Failing Test (RED Phase)
-
-**REQUIRED: Use test-driven-development skill**
-
-Write test that reproduces the bug:
+Load hyperpowers:test-driven-development with the Skill tool. Write a test that reproduces the bug, run it, and watch it fail. A test that passes before the fix does not test the bug. Include the neighboring cases debugging turned up.
 
 ```python
-def test_rejects_empty_email():
+def test_rejects_whitespace_email():
     with pytest.raises(ValidationError):
-        create_user(email="")
+        create_user(email="   ")
 ```
 
-The test's name and assertion carry what it guards; the issue number lives in the commit body (Step 6), not in a docstring.
+The test's name and assertion carry what it guards; the issue number lives in the commit body, not in a docstring.
 
-**Run test, verify it FAILS:**
-```bash
-pytest tests/test_user.py::test_rejects_empty_email
-# Expected: FAIL (bug exists - no validation yet)
-# Will PASS after the fix
-```
+## 4. Implement the Fix (GREEN)
 
-**Why critical:** If test passes before fix, it doesn't test the bug.
+Fix the root cause with the minimal code that passes the test, and watch it pass.
 
-## 4. Implement Fix (GREEN Phase)
+The fix carries no comment about itself. Why the clause or value changed, what was rejected, and which issue asked for it go in the commit body; the forge issue and git history hold the lineage. A comment remains only for a hazard the code cannot show, in one sentence (`skills/common-patterns/prose-style.md`, Comment Policy).
 
-**Fix the root cause (not symptom):**
+## 5. Verify
 
-```python
-def create_user(email: str):
-    if not email or not email.strip():
-        raise ValidationError("Email required")
-    ...
-```
-
-The fix carries no comment about itself. Why the clause or value changed, what was rejected, and which issue asked for it go in the commit body (Step 6); the forge issue and git history hold the lineage. A comment remains only for a hazard the code cannot show, in one sentence (`skills/common-patterns/prose-style.md`, Comment Policy).
-
-**Run test, verify it now PASSES:**
-```bash
-pytest tests/test_user.py::test_rejects_empty_email
-# FAILED before the fix (no validation)
-# PASSES now (validation added)
-```
-
-## 5. Verify Complete Fix
-
-**REQUIRED: Use verification-before-completion skill**
-
-```bash
-# Run full test suite (via test-runner agent)
-"Run: pytest"
-
-# Agent returns: All tests pass (including regression test)
-```
-
-**Verify:**
-- Regression test passes
-- All other tests still pass
-- No new warnings or errors
-- Pre-commit hooks pass
+Use hyperpowers:verification-before-completion. Through the hyperpowers:test-runner agent, confirm that the regression test and the full suite pass, that there are no new warnings, and that pre-commit hooks pass.
 
 ## 6. Classify and Commit
 
-**REQUIRED: Classify fix status before committing** (table above). The evidence for the status is the commit body, not a tracker write.
+Classify the fix before committing. The evidence for the status is the commit body, not a tracker write.
 
-**If status is not FIXED:**
-- **PARTIALLY_FIXED** → Commit what is fixed with its evidence; the forge issue stays open, and the remaining work is reported to the user in one line. File nothing — a follow-up ticket is the operator's decision (`skills/common-patterns/common-anti-patterns.md`, ticket-as-exit entry)
-- **NOT_ADDRESSED** → Return to Step 2 (debugging), do not commit as a fix
-- **CANNOT_DETERMINE** → Gather more reproduction info before committing
+| Status | Definition | Evidence | Next |
+|--------|------------|----------|------|
+| **FIXED** | Root cause addressed; regression test and full suite pass | Test output, suite output, root cause | Commit with `Closes #<N>` |
+| **PARTIALLY_FIXED** | Some aspects addressed, others remain | What is addressed, with evidence, and what remains | Commit what is fixed; the issue stays open; tell the user what remains in one line. File nothing — a follow-up ticket is the operator's decision (`skills/common-patterns/common-anti-patterns.md`, ticket-as-exit entry) |
+| **NOT_ADDRESSED** | The fix misses the actual bug | Why it missed, against the root cause | Return to Step 2; do not commit it as a fix |
+| **CANNOT_DETERMINE** | Not enough information to verify | What is missing and how to get it | Gather reproduction data before committing |
 
-**Commit:**
 ```bash
 git commit -m "fix: Reject empty email in user creation
 
 Root cause: no validation on the email field at src/auth/user.py:23.
-Regression test: tests/test_user.py::test_rejects_empty_email
+Regression test: tests/test_user.py::test_rejects_whitespace_email
 Full suite: 145/145 pass
 
 Closes #123"
 ```
 
-The `Closes #<N>` line appears only when Step 1 recorded an issue; the forge closes the issue when the MR/PR merges into the default branch (`skills/common-patterns/forge-detection.md`, Closing keywords). When Step 1 recorded a decline or an unfiled proposal, the body carries that `Tracking:` line instead. Inside an epic, the executor's `bd: <task-id>` trailer is the record and no Closes line is written.
+The `Closes #<N>` line appears only when Step 1 recorded an issue and the status is FIXED; the forge closes the issue when the MR/PR merges into the default branch (`skills/common-patterns/forge-detection.md`, Closing keywords). When Step 1 recorded a decline or an unfiled proposal, the body carries that `Tracking:` line instead. Inside an epic, the executor's `bd: <task-id>` trailer is the record and no Closes line is written.
 
 </the_process>
 
-<examples>
-
-<example>
-<scenario>Developer fixes bug without tracking or regression test</scenario>
-
-<code>
-Developer notices: Empty email accepted in user creation
-
-"Fixes" immediately:
-```python
-def create_user(email: str):
-    if not email:  # Quick fix
-        raise ValidationError("Email required")
-```
-
-Commits: "fix: validate email"
-
-[No issue, no epic, no regression test]
-</code>
-
-<why_it_fails>
-**No tracking:**
-- Work tracked nowhere — no issue, no epic — so nobody can see what was fixed
-- No link between commit and bug
-- Can't verify fix meets requirements
-
-**No regression test:**
-- Bug could come back in future
-- Can't prove fix works
-- No protection against breaking this again
-
-**Incomplete fix:**
-- Doesn't handle `email=" "` (whitespace)
-- Didn't debug to understand full issue
-
-**Result:** Bug returns when someone changes validation logic.
-</why_it_fails>
-
-<correction>
-**Complete workflow:**
-
-```bash
-# 1. Track — no epic owns signup; propose an issue at the gate, user approves
-glab issue create -t "Bug: Empty email accepted" \
-  -d "Signup accepts empty/whitespace emails, corrupting user records"
-# Prints: https://gitlab.com/org/repo/-/issues/123  → #123
-
-# 2. Debug (use debugging-with-tools)
-# Investigation reveals: Email validation missing entirely
-# Also: Whitespace emails like " " also accepted
-
-# 3. Write failing test (RED)
-def test_rejects_empty_email():
-    with pytest.raises(ValidationError):
-        create_user(email="")
-
-def test_rejects_whitespace_email():
-    with pytest.raises(ValidationError):
-        create_user(email="   ")
-
-# Run: Both FAIL (bug exists - no validation)
-# They will PASS once the fix adds validation
-
-# 4. Fix
-def create_user(email: str):
-    if not email or not email.strip():
-        raise ValidationError("Email required")
-
-# 5. Verify
-pytest  # All tests pass now, including regression tests
-
-# 6. Commit
-git commit -m "fix: Reject empty/whitespace email
-
-Regression tests: test_rejects_empty_email, test_rejects_whitespace_email
-
-Closes #123"
-```
-
-**Result:** Bug fixed, tracked, tested, won't regress.
-</correction>
-</example>
-
-<example>
-<scenario>Developer writes test after fix, test passes immediately, doesn't catch regression</scenario>
-
-<code>
-Developer fixes validation bug, then writes test:
-
-```python
-# Fix first
-def validate_email(email):
-    return "@" in email and len(email) > 0
-
-# Then test
-def test_validate_email():
-    assert validate_email("user@example.com") == True
-```
-
-Test runs: PASS
-
-Commits both together.
-
-Later, someone changes validation:
-```python
-def validate_email(email):
-    return True  # Breaks validation!
-```
-
-Test still PASSES (only checks happy path).
-</code>
-
-<why_it_fails>
-**Test written after fix:**
-- Never saw test fail
-- Only tests happy path remembered
-- Doesn't test the bug that was fixed
-- Missed edge case: `validate_email("@@")` returns True (bug!)
-
-**Why it happens:** Skipping TDD RED phase.
-</why_it_fails>
-
-<correction>
-**TDD approach (RED-GREEN):**
-
-```python
-# 1. Write test FIRST that reproduces the bug
-def test_validate_email():
-    # Happy path
-    assert validate_email("user@example.com") == True
-    # Bug case (empty email was accepted)
-    assert validate_email("") == False
-    # Edge case discovered during debugging
-    assert validate_email("@@") == False
-
-# 2. Run test - should FAIL (bug exists)
-pytest test_validate_email
-# FAIL: validate_email("") returned True, expected False
-
-# 3. Implement fix
-def validate_email(email):
-    if not email or len(email) == 0:
-        return False
-    return "@" in email and email.count("@") == 1
-
-# 4. Run test - should PASS
-pytest test_validate_email
-# PASS: All assertions pass
-```
-
-**Later regression:**
-```python
-def validate_email(email):
-    return True  # Someone breaks it
-```
-
-**Test catches it:**
-```
-FAIL: assert validate_email("") == False
-Expected False, got True
-```
-
-**Result:** Regression test actually prevents bug from returning.
-</correction>
-</example>
-
-<example>
-<scenario>Developer fixes symptom without using debugging-with-tools to find root cause</scenario>
-
-<code>
-Bug report: "Application crashes when processing user data"
-
-Error:
-```
-NullPointerException at UserService.java:45
-```
-
-Developer sees line 45:
-```java
-String email = user.getEmail().toLowerCase();  // Line 45
-```
-
-"Obvious fix":
-```java
-String email = user.getEmail() != null ? user.getEmail().toLowerCase() : "";
-```
-
-Bug "fixed"... but crashes continue with different data.
-</code>
-
-<why_it_fails>
-**Symptom fix:**
-- Fixed null check at crash point
-- Didn't investigate WHY email is null
-- Didn't use debugging-with-tools to find root cause
-
-**Actual root cause:** User object created without email in registration flow. Email is null for all users created via broken endpoint.
-
-**Result:** Null-check applied everywhere, root cause (broken registration) unfixed.
-</why_it_fails>
-
-<correction>
-**Use debugging-with-tools skill:**
-
-```
-# Dispatch internet-researcher
-"Search for: NullPointerException UserService getEmail
-- Common causes of null email in user objects
-- User registration validation patterns"
-
-# Dispatch codebase-investigator
-"Investigate:
-- How is User object created?
-- Where is email set?
-- Are there paths where email can be null?
-- Which endpoints create users?"
-
-# Agent reports:
-"Found: POST /register endpoint creates User without validating email field.
-Email is optional in UserDTO but required in User domain object."
-```
-
-**Root cause found:** Registration doesn't validate email.
-
-**Proper fix:**
-```java
-// In registration endpoint
-@PostMapping("/register")
-public User register(@RequestBody UserDTO dto) {
-    if (dto.getEmail() == null || dto.getEmail().isEmpty()) {
-        throw new ValidationException("Email required");
-    }
-    return userService.create(dto);
-}
-```
-
-**Regression test:**
-```java
-@Test
-void registrationRequiresEmail() {
-    assertThrows(ValidationException.class, () ->
-        register(new UserDTO(null, "password")));
-}
-```
-
-**Result:** Root cause fixed, no more null emails created.
-</correction>
-</example>
-
-</examples>
-
-<critical_rules>
-
-## Rules That Have No Exceptions
-
-1. **Every bug is tracked — by the epic that owns it or in the forge — or the user declined tracking on record** → Decide before fixing
-   - Owning epic, existing issue, or a gated issue proposal (Step 1)
-   - Reproduction steps live in the issue body and the regression test
-   - Never a bd issue: bd holds epics in flight, not bugs (`skills/using-hyper/SKILL.md`, Where work is tracked)
-   - `Closes #<N>` in the commit only after verified
-
-2. **Use debugging-with-tools skill** → Systematic investigation required
-   - Never guess at fixes
-   - Use internet-researcher for errors
-   - Use debugger/instrumentation for state
-   - Find root cause, not symptom
-
-3. **Write failing test first (RED)** → Regression prevention
-   - Test must fail before fix
-   - Test must reproduce the bug
-   - Test must pass after fix
-   - If test passes immediately, it doesn't test the bug
-
-4. **Verify complete fix** → Use verification-before-completion
-   - Regression test passes
-   - Full test suite passes
-   - No new warnings
-   - Pre-commit hooks pass
-
-## Common Excuses
-
-All of these mean: Stop, follow complete workflow:
-- "Quick fix, no need to track it"
-- "Obvious bug, no need to debug"
-- "I'll add test later"
-- "Test passes, must be fixed"
-- "Just one line change"
-
-</critical_rules>
-
 <verification_checklist>
 
-Before claiming bug fixed:
+Before claiming a bug fixed:
 - [ ] Tracking decided: owning epic, existing issue, filed issue (approved at the gate), or decline on record
-- [ ] Used debugging-with-tools to find root cause
-- [ ] Wrote test that reproduces bug (RED phase)
-- [ ] Verified test FAILS before fix
-- [ ] Implemented fix addressing root cause
-- [ ] Verified test PASSES after fix
-- [ ] Ran full test suite (all pass)
-- [ ] Commit body carries root cause, regression test, suite result
-- [ ] No comment narrates or justifies the fix (`skills/common-patterns/prose-style.md`, Comment Policy)
-- [ ] `Closes #<N>` present when an issue exists; `Tracking:` line otherwise
+- [ ] Root cause found through debugging-with-tools, and the fix addresses it
+- [ ] Regression test seen failing before the fix and passing after
+- [ ] Full suite passes
+- [ ] Commit body carries root cause, regression test, suite result, and the `Closes #<N>` or `Tracking:` line Step 6 calls for
+- [ ] No comment narrates or justifies the fix
 
 </verification_checklist>
 
 <integration>
+**Calls:** hyperpowers:debugging-with-tools, hyperpowers:test-driven-development, hyperpowers:verification-before-completion, and the hyperpowers:test-runner agent.
 
-**This skill calls:**
-- debugging-with-tools (systematic investigation)
-- test-driven-development (RED-GREEN-REFACTOR cycle)
-- verification-before-completion (verify complete fix)
-
-**This skill is called by:**
-- When bugs discovered during development
-- When test failures need fixing
-- When user reports bugs
-
-**Agents used:**
-- hyperpowers:internet-researcher (via debugging-with-tools)
-- hyperpowers:codebase-investigator (via debugging-with-tools)
-- hyperpowers:test-runner (run tests without output pollution)
-
+**Called by:** the using-hyper routing table, when a bug is found, reported, or fails a test.
 </integration>
-
-<resources>
-
-**When stuck:**
-- Don't understand bug → Use debugging-with-tools skill
-- Tempted to skip tracking → Step 1 first, always; a decline is a decision, skipping is not
-- Test passes immediately → Not testing the bug, rewrite test
-- Fix doesn't work → Return to debugging-with-tools, find actual root cause
-
-</resources>
