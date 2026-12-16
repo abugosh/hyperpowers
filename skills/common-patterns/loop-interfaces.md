@@ -114,8 +114,8 @@ Definition sites cite this section; parse sites must match it exactly.
   `Contract:`, `Hits:`, or `Maintainer cost:` — which one, per
   `pipeline-constants.md` (Severity Anchor, in-epic paragraph). Then one
   `ANSWER <n>: <answer> — <evidence>` line per numbered question in the
-  dispatch, in order; an answer that finds a defect also files it as a
-  concern line. No SUGGESTION lines, and never the full structured review:
+  dispatch, in order, one sentence each; an answer that finds a defect
+  also files it as a concern line. No SUGGESTION lines, and never the full structured review:
   the lead's context must not accumulate per-task review bodies.
 - **End-of-epic reviewer → lead (completion)** (defined in `agents/reviewer.md`,
   report by file per `report-file-contract.md`): final message is exactly

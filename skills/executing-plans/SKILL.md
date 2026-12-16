@@ -128,7 +128,7 @@ Cleaning up noise comments or stale docstrings in a file the spec names is the b
 
 **Stage 2 — the code-reviewer's outcome check**, at the depth the spec sets (`skills/common-patterns/pipeline-constants.md`, Review Depth Flag).
 
-Number the questions. Every `FLAG:` line gets at least one that quotes it; Stage 1 adds its own. Ask what evidence can settle — "Would `<test>` fail at `<base-SHA>`?", "Which caller reaches `settings.ts:88` with an unscoped session?" — and never state a verdict or a reassurance ("the lead has accepted this", "the suite is already green"): a review is only worth dispatching if it can disagree.
+Number the questions. Every `FLAG:` line gets at least one that quotes it; Stage 1 adds its own. Ask one thing per question, and only what evidence can settle — "Would `<test>` fail at `<base-SHA>`?", "Which caller reaches `settings.ts:88` with an unscoped session?" — and never state a verdict or a reassurance ("the lead has accepted this", "the suite is already green"): a review is only worth dispatching if it can disagree.
 
 ```
 Agent tool:
