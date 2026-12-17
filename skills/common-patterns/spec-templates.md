@@ -83,7 +83,7 @@ pure-documentation tasks]
 ## Standing scope
 
 The boy-scout rule (`skills/common-patterns/prose-style.md`) applies to every
-task at both tiers: noise-comment cleanup within spec-named files is always
+task at both tiers: what it fixes within spec-named files is always
 in-scope. Specs need not restate it, and Boundaries sections do not need to
 re-grant it.
 

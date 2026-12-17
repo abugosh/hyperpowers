@@ -124,7 +124,7 @@ Read it for what the code-reviewer cannot see, because it is never given the epi
 
 Any of these: re-dispatch. Do not re-check the task's spec line by line; that is Stage 2. Do write down what the diff raises that the diff cannot settle: a test you cannot tell would have failed before, a caller you cannot see, a value the spec leaves open. Those are Stage-2 questions.
 
-Cleaning up noise comments or stale docstrings in a file the spec names is the boy-scout rule (`skills/common-patterns/prose-style.md`), not drift. Opening a file the spec does not name is drift.
+What the boy-scout rule (`skills/common-patterns/prose-style.md`) fixes in a file the spec names is not drift. Opening a file the spec does not name is drift. The same rule sorts everything else a task or a validation turns up: work the ask needs becomes a task in this lane, and the rest is a `Seen, not filed` line on the end page unless it clears the project's intake rule.
 
 **Stage 2 — the code-reviewer's outcome check**, at the depth the spec sets (`skills/common-patterns/pipeline-constants.md`, Review Depth Flag).
 
@@ -309,7 +309,7 @@ Lanes A and C carry on, finish, and open their MRs. Then the end page opens with
 2. **The end-of-epic reviewer runs on every lane**, and again after any round with a `[capability]` gap.
 3. **The lead never implements task work**, and never pastes a spec.
 4. **Requirements are immutable, and the plan is not yours to redesign.** Both are hard stops.
-5. **Tasks are planned up front.** The only ones created here fix a reviewer gap or a validation defect. SRE review never runs between tasks.
+5. **Tasks are planned up front.** The only ones created here fix a reviewer gap or a validation defect, or build work the ask needs that the plan missed. SRE review never runs between tasks.
 6. **Nothing is dispatched in a main checkout**, and a lane never has two tasks in flight.
 7. **A finished lane opens its MR.** It does not wait for the user, for another lane, or for a validation that could not run.
 

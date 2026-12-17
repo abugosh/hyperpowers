@@ -47,7 +47,8 @@ Four things are never a default, and an expired question never crosses them:
 4. An irreversible or outward action the run was not granted: a merge, a
    discard, a force-push. Pushing the lane's branch and opening its MR are
    granted by the harvest. Filing an issue also needs the user, but parks
-   nothing: the draft is a card on the end page.
+   nothing: the draft is a card on the end page and is asked nowhere else
+   (`prose-style.md`, Boy-Scout Rule).
 
 A hard stop parks its lane. Persist the gate-state to the epic's notes,
 leave the branch and worktree as they are, and carry on with every lane that
@@ -69,8 +70,9 @@ summary the user has to dig calls out of.
 - **One-liners:** every other default, each with a veto box.
 - **Settled:** calls the user already answered in conversation, listed with
   the answer. They are not asked again.
-- **Lanes** (end page): per lane, what was built in at most 6 sentences, the
-  MR links, and what validation showed or why it did not run. Written for the
+- **Lanes** (end page): per lane, what was built in at most 6 sentences
+  ending with `Issues: closes <n>, drafts <m>`, the MR links, and what
+  validation showed or why it did not run. Written for the
   reader in `prose-style.md` (The Reader).
 
 Every card needs a disposition before the page gives up its text. A page with

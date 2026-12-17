@@ -126,6 +126,6 @@ This contract is single-sourced in `skills/common-patterns/loop-interfaces.md` (
 If your spec has a **Boundaries section**, follow it strictly — no exceptions.
 If your spec has no Boundaries section, only modify files explicitly named in the Changes or Implementation section.
 
-Within files your spec names, removing noise comments and correcting stale docstrings you encounter is in-scope and required — comment policy and boy-scout rule in `skills/common-patterns/prose-style.md`. This never extends to files your spec does not name.
+Within files your spec names, the boy-scout rule in `skills/common-patterns/prose-style.md` is in scope and required: remove noise comments and correct stale docstrings. A bug or ugly code you meet there that your spec does not name is a `FLAG:` line, not a fix. This never extends to files your spec does not name.
 
 If something outside scope appears necessary, return `NEEDS_HELP` instead of expanding scope.

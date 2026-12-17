@@ -1,7 +1,7 @@
 # Prose Style
 
-Single source of truth for comment policy, the boy-scout rule, and the
-human-facing prose baseline. Skills reference this file — never restate it.
+Single source of truth for comment policy, the boy-scout rule (what to do
+with anything found while working), and the human-facing prose baseline. Skills reference this file — never restate it.
 
 ## Comment Policy
 
@@ -110,13 +110,41 @@ AND prior.account_id = v_account_id
 
 ## Boy-Scout Rule
 
-Within a file your task already has you editing (the spec names it, or the
-fix or refactor requires it), removing noise comments and correcting stale
-docstrings you encounter there is mandatory and in-scope — it is not scope
-drift, and it does not require spec amendment. Opening a file the task does
-not require — for cleanup or any other reason — remains prohibited; the
-boy-scout rule extends what you fix inside an authorized file, never which
-files are authorized.
+Leave the code better than you found it. Something wrong that you find while
+working is fixed where you stand or let go. The tracker is the last outlet,
+never the first. Take the first of these that fits:
+
+1. **The ask needs it.** Work without which the ask is not met is part of the
+   ask: its other half in a client, the test change that must ship with it, a
+   defect the change itself introduced. Build it in this epic or on this
+   branch, as a task. It is never an issue and never "right after this MR".
+2. **It is in a file the task already has you editing, and the fix stays
+   there.** Fix it, when it is a noise comment or a stale docstring: nothing
+   that changes what the code does. It is mandatory and in scope, it is not
+   drift, and it needs no spec amendment. Opening a file the task does not
+   require stays prohibited: the rule extends what you fix inside an
+   authorized file, never which files are authorized.
+3. **Anything else is let go,** a bug or ugly code beside your change
+   included. It gets one line in the report, `Seen, not
+   filed: <what, where>`, and nothing more: no draft, no question.
+4. **An issue draft is the exception.** Draft one only when the finding
+   clears the project's intake rule, which is whatever the project's
+   instructions say its tracker takes, and quote the clause it clears.
+   Having reproduced it is not enough on its own. A project with no stated
+   rule has this one: someone using the product the normal way gets a wrong
+   result or cannot go on, and you made that happen.
+
+A plan may grant more than outlet 2 does. Side improvements the user signed
+at planning arrive as tasks or as named lines in a spec
+(`skills/brainstorming/SKILL.md`, Step 2), and they are the ask. Nothing is
+granted mid-task: what no spec names follows the four outlets.
+
+A draft is shown once: as a card on the end page in a run
+(`decision-protocol.md`, Sign-off), at one gate otherwise. A status message
+never repeats it, and a draft with no answer is not filed.
+
+A report that closes or drafts issues ends with the count of each:
+`Issues: closes <n>, drafts <m>`.
 
 ## The Reader (Audience Contract)
 

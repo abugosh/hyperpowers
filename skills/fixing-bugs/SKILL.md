@@ -4,7 +4,7 @@ description: Use when encountering a bug - complete workflow from discovery thro
 ---
 
 <skill_overview>
-Bug fixing is a complete workflow: know where the bug is tracked, debug systematically, write a failing test, fix, verify, commit. Every bug is tracked in the forge issue tracker or owned by an epic, and every bug gets a regression test.
+Bug fixing is a complete workflow: know where the bug is tracked, debug systematically, write a failing test, fix, verify, commit. Every bug has a record (its epic, an existing forge issue, or the fix commit itself), and every bug gets a regression test.
 </skill_overview>
 
 <rigidity_level>
@@ -29,25 +29,7 @@ Decide this before any code changes. The boundary's one home is `skills/using-hy
 
 **Outside an epic, issue exists.** The user named a forge issue, or an issue read (`skills/common-patterns/forge-detection.md`, Issues) finds one. Record `#<N>` for the commit body.
 
-**Outside an epic, no issue.** Propose one at a gate — the exact title and body, shown before anything is filed:
-
-```
-Issue proposal (not yet filed):
-  Title: Bug: [clear description]
-  Body:
-    ## Observed
-    [what breaks and for whom]
-    ## Reproduction
-    1. [step]
-    2. [step]
-    ## Expected / Actual
-    [what should happen / what happens]
-    ## Environment
-    [version, OS]
-File it? (approve / decline / already tracked at <ref>)
-```
-
-On approval, create it per forge-detection's Issues section and record `#<N>`. On decline, record `Tracking: declined by user` for the commit body — the bug proceeds untracked by decision, never by omission. At rung 3 (no forge reachable) the proposal is the copy-paste text and the record reads `Tracking: not filed, no forge`.
+**Outside an epic, no issue.** The fix is the record: the commit body carries `Tracking: none, fixed here`. A bug being fixed now needs no issue opened for it to close. When the fix cannot land in this sitting, the boy-scout rule decides whether it earns a draft (`skills/common-patterns/prose-style.md`), and a draft is shown once with its exact title and body, then filed per forge-detection's Issues section on approval.
 
 ## 2. Debug Systematically
 
@@ -98,14 +80,14 @@ Full suite: 145/145 pass
 Closes #123"
 ```
 
-The `Closes #<N>` line appears only when Step 1 recorded an issue and the status is FIXED; the forge closes the issue when the MR/PR merges into the default branch (`skills/common-patterns/forge-detection.md`, Closing keywords). When Step 1 recorded a decline or an unfiled proposal, the body carries that `Tracking:` line instead. Inside an epic, the executor's `bd: <task-id>` trailer is the record and no Closes line is written.
+The `Closes #<N>` line appears only when Step 1 recorded an issue and the status is FIXED; the forge closes the issue when the MR/PR merges into the default branch (`skills/common-patterns/forge-detection.md`, Closing keywords). When Step 1 recorded no issue, the body carries its `Tracking:` line instead. Inside an epic, the executor's `bd: <task-id>` trailer is the record and no Closes line is written.
 
 </the_process>
 
 <verification_checklist>
 
 Before claiming a bug fixed:
-- [ ] Tracking decided: owning epic, existing issue, filed issue (approved at the gate), or decline on record
+- [ ] Tracking decided: owning epic, existing issue, or the fix commit
 - [ ] Root cause found through debugging-with-tools, and the fix addresses it
 - [ ] Regression test seen failing before the fix and passing after
 - [ ] Full suite passes

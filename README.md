@@ -27,7 +27,7 @@ Reusable workflows for common development tasks:
 **Bug Fixing & Debugging:**
 - **debugging-with-tools** - Systematic investigation using debuggers, internet research, and agents
 - **root-cause-tracing** - Trace backward through call stack to find original trigger
-- **fixing-bugs** - Complete workflow from bug discovery to commit; tracked by the owning epic or a gated forge issue, never a bd issue
+- **fixing-bugs** - Complete workflow from bug discovery to commit; recorded by the owning epic, an existing forge issue, or the fix commit, never a bd issue
 
 **Refactoring & Maintenance:**
 - **refactoring-safely** - Diagnose smells, design the target, then refactor in small steps with tests staying green
@@ -156,7 +156,7 @@ The `using-hyper` skill automatically loads at the start of each conversation an
 3. Track checklist items in the repo's task tracker (bd when the repo uses beads; TodoWrite otherwise)
 4. Announce which skills you're using
 
-**Where work is tracked:** a forge issue (GitLab or GitHub) is the ask; a bd epic is the execution of one ask. bd never holds a backlog — anything that outlives an epic (a bug found outside one, a review follow-up, resolve-tension work) is a forge issue, proposed at a gate and filed only on your approval. The rule lives in `skills/using-hyper/SKILL.md`; the commands in `skills/common-patterns/forge-detection.md` (Issues).
+**Where work is tracked:** a forge issue (GitLab or GitHub) is the ask; a bd epic is the execution of one ask. bd never holds a backlog — work that outlives an epic is a forge issue, and a run drafts one only when the boy-scout rule sends it there (build what the ask needs, fix what is in reach, let the rest go), shown once and filed only on your approval. The rule lives in `skills/using-hyper/SKILL.md`; the commands in `skills/common-patterns/forge-detection.md` (Issues).
 
 ### Runs
 

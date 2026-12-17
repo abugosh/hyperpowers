@@ -64,6 +64,8 @@ Pass no model override; this is design-tier work. Keep the findings, dead ends i
 
 **Prefer the smallest delta that meets the immutable requirements.** Between two approaches that meet them and the anti-patterns, take the smaller diff and the fewer new concepts. A diff that works around the problem's origin is not the smaller one: the problem stays, and the next epic pays for it. Name the origin now, for the epic's Origin line. If the approach is small only once the current structure changes, name that change too; it becomes a prep-refactor task (Step 6b).
 
+**Read the state of the code the change touches, and propose how much of it to improve on the way.** Ask the investigator for it with the research: in the files the approach names, what is tangled, what has no tests, which defects and dead code sit beside the change. Then propose the side improvements worth making while the lanes are in those files, each named by file and by what changes, or none. Clean code gets none, and so does rough code the change barely touches. Work the ask needs is not a side improvement; it is the ask. The proposal is a call on the harvest page, your recommendation first, and what the user signs is all the side improvement the run does (`skills/common-patterns/prose-style.md`, Boy-Scout Rule).
+
 ## Step 3 — Presenting the Design
 
 Present it in sections of 200-300 words, with findings inline, and ask after each whether it looks right: architecture, components, data flow, error handling, testing, validation. When the user changes a requirement, return to Step 1.
@@ -207,6 +209,7 @@ Origin: [where the problem originates — the site, decision, or missing piece t
 
 **In scope:**
 - [explicit inclusions]
+- Side improvements signed at the harvest: [each, by file and what changes] | none, because [the state of the code that says so]
 
 **Out of scope:**
 - [explicit exclusions with reasoning — e.g., "GitHub OAuth: deferred to future epic; single provider is sufficient now"]
@@ -234,6 +237,7 @@ Decide the split and record it as a default: how many simple and medium tasks, w
 - **A task over the hard ceiling is split.**
 - **Flags** (`pipeline-constants.md`): `Executor: opus` for an irreducibly hard task; `Review: full` for a pattern-setting one, whose code later tasks copy or extend.
 - **Prep-refactor task:** the structure change Step 2 named, ahead of the feature task (`spec-templates.md`, Prep-refactor kind).
+- **Side improvements:** each one signed at the harvest is a task of its own, or a named line in the Changes of the task already in that file. A fix to a defect carries its test. Nothing signed, nothing added.
 - **Validation task:** an epic whose change a user or caller can observe ends with one, blocked by every other task and carrying the plan signed at the harvest (`spec-templates.md`, Validation kind).
 - **Prose artifacts:** when the deliverables are skills, agent prompts, or common patterns, the build is author-editor (`hyperpowers:writing-skills`). Create no task tree, skip Steps 7 and 8, and record the choice in the epic's notes as a BUILD MODEL block.
 
@@ -316,7 +320,7 @@ It persists a gate-state to the epic's notes, with the defaults on its Decided l
 Before executing-plans starts (a planner checks only the Plan group):
 
 **Harvest (Steps 1-4):**
-- [ ] Approaches rest on research; the impact check ran; /intuition was offered on any YES or friction
+- [ ] Approaches rest on research, including a read of the touched code's state; the side-improvement call is on the page; the impact check ran; /intuition was offered on any YES or friction
 - [ ] The harvest page is signed and applied; run directory, `PLAN.md`, and worktrees exist
 
 **Plan (Steps 5-7):**

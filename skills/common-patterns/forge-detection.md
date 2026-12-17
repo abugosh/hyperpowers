@@ -375,12 +375,13 @@ gh issue view <number> --json number,title,body,state,url
 
 ### Create
 
+Whether a finding earns a draft at all is the boy-scout rule
+(`prose-style.md`); this section says only how one is filed.
+
 Creating an issue is a write under the rule that opens Write commands: only
 after explicit user approval at the consumer's gate. The consumer shows the
 exact title and body first; the user approves, declines, or names where the
-work is already tracked. A decline is recorded where the consumer says (fixing-bugs: a `Tracking:`
-line in the commit body), so the work proceeds untracked by decision, never
-by omission.
+work is already tracked. A declined draft is dropped, not re-offered.
 
 ```bash
 # GitLab: title and description together make the call non-interactive — no
